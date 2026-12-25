@@ -1,0 +1,1261 @@
+/* Shell puro sem header de dashboard: Cena à esquerda + Moldura Lateral Direita */
+.game-shell {
+  width: 100vw;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  background: var(--void);
+  overflow: hidden;
+}
+
+.game-shell--map-open {
+  grid-template-columns: 1fr;
+}
+
+.screen-viewport {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  background: var(--void);
+}
+
+/* ===========================
+   BARRA LATERAL DIREITA (Sprite do usuário)
+   =========================== */
+.sidebar-dock {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #08070a;
+  flex-shrink: 0;
+  border-left: 2px solid #050406;
+  z-index: 30;
+}
+
+.sidebar-sprite-frame {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 756 / 1344;
+  max-width: 40vw;
+}
+
+.sidebar-sprite-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  filter: contrast(1.06) brightness(0.92) saturate(0.88);
+}
+
+.hud-bar-overlay {
+  position: absolute;
+  background: #0b090d;
+  overflow: hidden;
+  border: 1px solid #050406;
+}
+
+.hud-bar-fill {
+  height: 100%;
+  transition: width 160ms steps(12);
+}
+
+.hud-bar-fill--hp {
+  background: linear-gradient(180deg, #b8232d 0%, #7a141b 55%, #4d0a0f 100%);
+}
+
+.hud-bar-fill--xp {
+  background: linear-gradient(180deg, #4076ad 0%, #244f7d 55%, #16314f 100%);
+}
+
+.hud-bar-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.42rem, 1.02vh, 0.64rem);
+  color: #e8e0cf;
+  text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.hud-slot-hitbox {
+  position: absolute;
+  background: transparent;
+  border: 2px solid transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-slot-hitbox:hover {
+  border-color: rgba(196, 155, 76, 0.85);
+  background: rgba(158, 125, 60, 0.14);
+}
+
+.hud-slot-hitbox--equipped {
+  border-color: rgba(158, 125, 60, 0.72);
+  background: rgba(24, 18, 12, 0.25);
+}
+
+.hud-slot-lv-badge {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.42rem, 0.9vh, 0.56rem);
+  color: #f4d896;
+  background: rgba(6, 5, 8, 0.9);
+  border: 1px solid var(--ochre-dim);
+  padding: 1px 3px;
+  line-height: 1;
+}
+
+.hud-slot-tooltip {
+  position: absolute;
+  right: 112%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 200px;
+  padding: 0.55rem 0.65rem;
+  background: #0a080c;
+  border: 2px solid var(--ochre-dim);
+  box-shadow: 0 0 0 2px #000;
+  text-align: left;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.hud-slot-tooltip__title {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  color: var(--bone);
+  margin: 0 0 0.25rem;
+  line-height: 1.2;
+}
+
+.hud-slot-tooltip__meta {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--bone-dim);
+  margin: 0;
+  line-height: 1.15;
+}
+
+.hud-slot-tooltip__stats {
+  margin-top: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  color: var(--sick-green-hi);
+}
+
+.hud-sprite-btn {
+  position: absolute;
+  background: transparent;
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0.45rem;
+}
+
+.hud-sprite-btn:hover {
+  border-color: var(--ochre-dim);
+  background: rgba(158, 125, 60, 0.12);
+}
+
+.hud-sprite-btn--active {
+  border-color: var(--ochre);
+  background: rgba(158, 125, 60, 0.18);
+}
+
+.hud-sprite-btn__dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+}
+
+/* ===========================
+   INSCRIÇÃO DISCRETA DE RECURSOS (canto superior esquerdo da cena)
+   =========================== */
+.scene-counters {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  text-shadow: 0 2px 0 #000, 1px 0 0 #000, -1px 0 0 #000;
+}
+
+.scene-counter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-pixel);
+  font-size: 0.66rem;
+  color: var(--bone);
+  letter-spacing: 0.04em;
+}
+
+.scene-counter-row--blood {
+  color: #de9696;
+}
+
+.scene-counter-row--muted {
+  color: var(--bone-dim);
+  font-size: 0.58rem;
+}
+
+/* ===========================
+   BASE (Sala 16:9 exata usando Base.jpeg / BaseComFerreiro.jpeg)
+   =========================== */
+.base-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--void);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.base-stage-frame {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1344 / 756;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px #050406;
+}
+
+.base-stage-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+}
+
+.base-torch-glow {
+  position: absolute;
+  width: 18%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 128, 30, 0.2) 0%, rgba(160, 48, 12, 0.05) 45%, transparent 72%);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: torchFlicker 2.4s steps(3) infinite;
+}
+
+.base-torch-glow--left { left: 9%; top: 21%; }
+.base-torch-glow--right { left: 60%; top: 21%; animation-delay: 0.8s; }
+
+/* Hitboxes transparentes alinhadas diretamente sobre a arte pintada */
+.base-hitbox {
+  position: absolute;
+  background: transparent;
+  border: 2px solid transparent;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  z-index: 5;
+  transition: border-color 100ms steps(2), background 100ms steps(2);
+}
+
+.base-hitbox__label {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.46rem, 1vw, 0.62rem);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: rgba(6, 5, 8, 0.9);
+  border: 1px solid var(--iron);
+  padding: 3px 7px;
+  text-shadow: 0 1px 0 #000;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 100ms steps(2);
+}
+
+.base-hitbox:hover .base-hitbox__label,
+.base-hitbox:focus-visible .base-hitbox__label {
+  opacity: 1;
+  border-color: var(--ochre);
+  color: #f4e6c4;
+}
+
+.base-hitbox--blacksmith {
+  left: 20%;
+  top: 28%;
+  width: 29%;
+  height: 40%;
+}
+
+.base-hitbox--blacksmith:hover {
+  background: radial-gradient(circle, rgba(214, 146, 58, 0.12) 0%, transparent 72%);
+}
+
+.base-hitbox--door {
+  left: 80%;
+  top: 13%;
+  width: 17%;
+  height: 66%;
+}
+
+.base-hitbox--door:hover {
+  background: radial-gradient(circle, rgba(133, 24, 32, 0.18) 0%, transparent 74%);
+}
+
+.base-hitbox--door-open {
+  box-shadow: inset 0 0 28px rgba(185, 32, 44, 0.45);
+}
+
+/* Itens iniciais abandonados no chão da Base (faca e armadura simples) */
+.base-starter-item {
+  position: absolute;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  z-index: 6;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.92));
+  transition: transform 90ms steps(2), filter 90ms steps(2);
+}
+
+.base-starter-item:hover {
+  transform: translateY(-3px) scale(1.06);
+  filter: drop-shadow(0 0 10px rgba(201, 157, 69, 0.7)) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.9));
+}
+
+.base-starter-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.base-starter-item--armor {
+  left: 52%;
+  top: 57%;
+  width: 9%;
+}
+
+.base-starter-item--knife {
+  left: 42%;
+  top: 66%;
+  width: 6.2%;
+  transform: rotate(22deg);
+}
+
+.base-starter-item--knife:hover {
+  transform: rotate(22deg) translateY(-3px) scale(1.08);
+}
+
+/* Fundo da Dungeon (Fosso dos Carcereiros) */
+.scene-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  filter: contrast(1.08) brightness(0.68) saturate(0.75);
+}
+
+.scene-bg--dungeon {
+  filter: contrast(1.12) brightness(0.84) saturate(0.82);
+}
+
+.scene-darkness {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.05) 0%, rgba(4, 3, 5, 0.78) 78%, rgba(3, 2, 4, 0.96) 100%);
+}
+
+.torch-aura {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(214, 98, 22, 0.22) 0%, rgba(160, 48, 12, 0.06) 45%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
+  animation: torchFlicker 2.4s steps(3) infinite;
+}
+
+.torch-aura--left { left: 4%; top: 5%; }
+.torch-aura--right { right: 4%; top: 5%; animation-delay: 0.8s; }
+
+.whisper-bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: none;
+}
+
+.whisper-text {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  color: #b5ab98;
+  text-shadow: 0 2px 0 #000, 1px 0 0 #000;
+  max-width: 66%;
+  line-height: 1.12;
+}
+
+.whisper-text--event {
+  color: #d9cfc0;
+}
+
+.base-quick-links {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+/* ===========================
+   PAINEL LATERAL ESQUERDO (Dungeon / Gathering)
+   =========================== */
+.split-screen {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 208px 1fr;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.grim-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.7rem 0.65rem;
+  background: #0a090c;
+  border-right: 2px solid var(--iron);
+  z-index: 8;
+  overflow-y: auto;
+}
+
+.grim-left--dungeon {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  overflow: hidden;
+}
+
+.dungeon-floor-label {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: var(--bone);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.floor-tower {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0.25rem 0;
+}
+
+.floor-block {
+  width: 48px;
+  flex: 1;
+  max-height: 22px;
+  min-height: 10px;
+  background: #141118;
+  border: 2px solid #2e2934;
+  box-shadow: inset 0 0 0 1px #060507;
+}
+
+.floor-block--cleared {
+  background: #4e1217;
+  border-color: #7d1d25;
+}
+
+.floor-block--current {
+  background: #9e7d3c;
+  border-color: #e6c67c;
+  box-shadow: 0 0 8px rgba(201, 157, 69, 0.35);
+}
+
+.floor-block--boss {
+  width: 68px;
+  flex: 1.8;
+  max-height: 44px;
+  min-height: 24px;
+  margin-bottom: 4px;
+  background: #1a1116;
+  border: 2px solid #5c2026;
+}
+
+.floor-block--current-boss {
+  background: #851820;
+  border-color: #e06a6a;
+  box-shadow: 0 0 12px rgba(191, 38, 48, 0.55);
+}
+
+.dungeon-left-controls {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grim-section-title {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+  margin: 0 0 0.35rem;
+  border-bottom: 1px solid #242128;
+  padding-bottom: 0.2rem;
+}
+
+.grim-floor-num {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--bone);
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.grim-progress-track {
+  height: 8px;
+  background: #050406;
+  border: 1px solid var(--iron);
+  margin: 0.35rem 0 0.2rem;
+  overflow: hidden;
+}
+
+.grim-progress-fill {
+  height: 100%;
+  background: var(--blood);
+}
+
+.grim-log {
+  flex: 1;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  color: #9e9586;
+  line-height: 1.08;
+}
+
+.grim-log__line {
+  padding-left: 0.35rem;
+  border-left: 2px solid #2f2930;
+}
+
+.grim-log__line:first-child {
+  color: var(--bone);
+  border-left-color: var(--blood);
+}
+
+/* ===========================
+   ARENA CENTRAL (Dungeon & Gathering)
+   =========================== */
+.center-arena {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 1rem;
+  background: var(--void);
+}
+
+.dungeon-enemy-stage {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  height: 100%;
+  width: 100%;
+  padding-bottom: 7vh;
+}
+
+.enemy-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: min(360px, 85%);
+}
+
+.enemy-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--bone);
+  margin: 0;
+  text-shadow: 0 2px 0 #000, 0 0 12px rgba(0, 0, 0, 0.95);
+  text-align: center;
+}
+
+.enemy-name--boss {
+  color: #e67c73;
+}
+
+.enemy-intent {
+  font-family: var(--font-pixel);
+  font-size: 0.54rem;
+  color: #cf8c88;
+  text-shadow: 0 1px 0 #000;
+  letter-spacing: 0.06em;
+}
+
+.enemy-hp-bar {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  background: #09070a;
+  border: 2px solid var(--iron);
+  box-shadow: 0 0 0 1px #000;
+}
+
+.enemy-hp-bar--boss {
+  height: 16px;
+  border-color: var(--blood);
+}
+
+.enemy-hp-fill {
+  height: 100%;
+  background: linear-gradient(180deg, #b8232d 0%, #6e1017 100%);
+}
+
+.enemy-sprite-wrap {
+  position: relative;
+  height: clamp(210px, 46vh, 330px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  filter: drop-shadow(0 14px 10px rgba(0, 0, 0, 0.92));
+}
+
+.enemy-click-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: crosshair;
+}
+
+.enemy-click-btn:disabled {
+  cursor: default;
+}
+
+.enemy-sprite-img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  animation: enemyBreathe 3.4s steps(3) infinite;
+}
+
+/* §6.2: pequena sacudida SEM piscar em vermelho ao receber dano */
+.enemy-hurt-shake {
+  animation: enemyHurtShake 160ms steps(4);
+}
+
+.enemy-lunge {
+  animation: enemyAttackLunge 220ms steps(3);
+}
+
+.damage-float {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel);
+  font-size: 0.78rem;
+  color: #e6dfd1;
+  text-shadow: 0 2px 0 #000, 1px 0 0 #000, -1px 0 0 #000;
+  pointer-events: none;
+  animation: dropRise 640ms steps(12) forwards;
+  white-space: nowrap;
+  z-index: 12;
+}
+
+.damage-float--click {
+  font-size: 0.95rem;
+  color: #f4d38a;
+}
+
+.paused-banner {
+  font-family: var(--font-pixel);
+  font-size: 0.72rem;
+  color: #e6c6b8;
+  background: rgba(6, 5, 8, 0.9);
+  border: 2px solid var(--iron);
+  padding: 0.3rem 0.7rem;
+  letter-spacing: 0.1em;
+}
+
+.atk-progress-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: min(280px, 78%);
+}
+
+.atk-bar {
+  height: 6px;
+  background: #0a080c;
+  border: 1px solid #35303c;
+  overflow: hidden;
+}
+
+.atk-bar__fill {
+  height: 100%;
+  transition: width 90ms linear;
+}
+
+.atk-bar__fill--player {
+  background: var(--ochre);
+}
+
+.atk-bar__fill--enemy {
+  background: var(--blood);
+}
+
+@keyframes enemyHurtShake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-6px, 2px); }
+  50% { transform: translate(6px, -2px); }
+  75% { transform: translate(-3px, 1px); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes enemyAttackLunge {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+
+.enemy-reward-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-pixel);
+  font-size: 0.58rem;
+  color: var(--bone-dim);
+  text-shadow: 0 1px 0 #000;
+}
+
+.gather-stage {
+  background:
+    radial-gradient(circle at 50% 52%, rgba(92, 16, 22, 0.24) 0%, rgba(10, 8, 11, 0.95) 60%, #050406 100%);
+}
+
+.gather-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--bone);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 0.15rem;
+  text-shadow: 0 2px 0 #000;
+}
+
+.gather-sub {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  color: var(--bone-dim);
+  margin: 0 0 1rem;
+  text-align: center;
+  max-width: 380px;
+}
+
+.gather-node-btn {
+  background: transparent;
+  border: 0;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.95));
+  transition: transform 60ms steps(2);
+}
+
+.gather-node-btn:hover {
+  transform: scale(1.03);
+}
+
+.gather-node-hit {
+  animation: strikeShake 180ms steps(4);
+}
+
+.gather-drop-float {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  font-family: var(--font-pixel);
+  font-size: 0.85rem;
+  color: #e6c6b8;
+  text-shadow: 0 2px 0 #000, 1px 0 0 #000, -1px 0 0 #000;
+  pointer-events: none;
+  animation: dropRise 720ms steps(12) forwards;
+  white-space: nowrap;
+}
+
+.gather-stock-line {
+  margin-top: 1rem;
+  font-family: var(--font-pixel);
+  font-size: 0.64rem;
+  color: var(--bone-dim);
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 0 #000;
+}
+
+.gather-mat-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gather-mat-btn__left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ===========================
+   MAPA EM PERGAMINHO SUJO / SOMBRIO
+   =========================== */
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 2, 4, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 100;
+}
+
+.parchment-map-frame {
+  position: relative;
+  width: min(1120px, 95vw);
+  max-height: 92vh;
+  aspect-ratio: 1344 / 756;
+  box-shadow:
+    0 0 0 3px #050406,
+    0 24px 60px rgba(0, 0, 0, 0.95);
+  overflow: hidden;
+}
+
+.parchment-map-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+}
+
+/* Área útil interna respeitando a moldura de pedra/ferro/dourado do sprite Mapa.jpeg */
+.parchment-map-content {
+  position: absolute;
+  inset: 10.5% 7.2% 10.5% 7.2%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.6rem 1.1rem;
+  color: var(--ink);
+}
+
+.parchment-map__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid rgba(52, 32, 16, 0.45);
+  padding-bottom: 0.45rem;
+}
+
+.parchment-map__title {
+  font-family: var(--font-display);
+  font-size: clamp(0.85rem, 1.8vw, 1.2rem);
+  font-weight: 700;
+  color: #241509;
+  margin: 0;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wax-close-btn {
+  background: #4f0e13;
+  color: #e6d6bc;
+  border: 2px solid #1f0507;
+  padding: 0.35rem 0.7rem;
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+}
+
+.wax-close-btn:hover {
+  background: #73161d;
+}
+
+.map-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0.5rem 0;
+}
+
+.map-routes-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(135px, 19%, 210px);
+  padding: 0.75rem 0.65rem;
+  background: rgba(196, 172, 128, 0.82);
+  border: 2px solid #352010;
+  color: #1f1208;
+  text-align: center;
+  box-shadow: 0 3px 0 rgba(20, 11, 5, 0.42);
+}
+
+.map-node:hover:not(:disabled) {
+  background: rgba(222, 200, 158, 0.94);
+  border-color: #6b1117;
+}
+
+.map-node--current {
+  border: 3px solid #6b1117;
+  background: rgba(224, 202, 160, 0.94);
+}
+
+.map-node--locked {
+  background: rgba(84, 68, 48, 0.68);
+  border-style: dashed;
+  color: #2b1f15;
+  cursor: not-allowed;
+}
+
+.map-node__name {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.map-node__state {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--font-pixel);
+  font-size: 0.5rem;
+  text-transform: uppercase;
+  color: #3d2818;
+}
+
+.map-node--current .map-node__state {
+  color: #6b1117;
+}
+
+/* ===========================
+   INVENTÁRIO / GRIMÓRIO
+   =========================== */
+.inventory-modal {
+  width: min(760px, 94vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 1rem 1.2rem;
+}
+
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 6px;
+}
+
+.inv-slot {
+  background: #08070a;
+  border: 2px solid #2b2730;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  min-height: 78px;
+}
+
+.inv-slot--filled {
+  border-color: var(--ochre-dim);
+  background: #141016;
+}
+
+/* ===========================
+   FORJA / FERREIRO (upgrade direto estilo clicker)
+   =========================== */
+.forge-container {
+  position: relative;
+  z-index: 4;
+  width: min(760px, 92%);
+  max-height: 90%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.8rem 0;
+  overflow-y: auto;
+}
+
+.forge-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.forge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.forge-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 0.85rem;
+}
+
+.forge-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.forge-row__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  color: var(--ochre);
+  text-transform: uppercase;
+}
+
+.forge-row__lv {
+  color: var(--bone);
+  font-size: 0.54rem;
+}
+
+.forge-row__name {
+  font-family: var(--font-mono);
+  font-size: 1.12rem;
+  color: var(--bone);
+  line-height: 1.05;
+}
+
+.forge-row__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-family: var(--font-pixel);
+  font-size: 0.48rem;
+  color: var(--bone-dim);
+}
+
+.forge-row__next {
+  color: var(--sick-green-hi);
+}
+
+.forge-row__costs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: flex-end;
+  font-family: var(--font-pixel);
+  font-size: 0.54rem;
+  color: var(--bone);
+}
+
+.forge-row__costs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cost-blood {
+  color: #e69d9d;
+}
+
+.cost-miss {
+  color: #a84848;
+}
+
+.toast-stack {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 140;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  pointer-events: none;
+  max-width: 340px;
+}
+
+.toast-item {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+  padding: 0.45rem 0.65rem;
+  background: rgba(10, 9, 12, 0.94);
+  border: 2px solid var(--iron);
+  color: var(--bone);
+  box-shadow: 0 0 0 1px #000;
+}
+
+.toast-item--gain { border-color: var(--sick-green); color: #cbe6b8; }
+.toast-item--warn { border-color: var(--blood); color: #f0b1b1; }
+.toast-item--unlock { border-color: var(--ochre); color: #f5dfb0; }
+
+/* ===========================
+   INTRO NARRATIVA (tela preta)
+   =========================== */
+.intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 420ms ease;
+}
+
+.intro-screen--fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-content {
+  max-width: 680px;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.intro-line {
+  font-family: var(--font-mono);
+  font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+  line-height: 1.35;
+  color: #cfc6b4;
+  letter-spacing: 0.02em;
+  margin: 0;
+  animation: introLineFade 480ms ease-out forwards;
+}
+
+.intro-hint {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel);
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b6356;
+  animation: introHintBlink 1.6s steps(2) infinite;
+}
+
+@keyframes introLineFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes introHintBlink {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.85; }
+}
+
+@media (max-width: 900px) {
+  .split-screen {
+    grid-template-columns: 170px 1fr;
+  }
+  .sidebar-sprite-frame {
+    max-width: 34vw;
+  }
+  .map-node {
+    width: 138px;
+  }
+}

@@ -1,0 +1,197 @@
+:root {
+  /* Paleta seca, sombria e visceral inspirada em Horripilant / Vermis */
+  --void: #050406;
+  --abyss: #0a090c;
+  --stone-deep: #111014;
+  --stone: #18161c;
+  --stone-edge: #2c2930;
+  --iron: #3b3740;
+  --iron-hi: #56515c;
+  --iron-lo: #0d0c0f;
+  --bone: #c4baa6;
+  --bone-dim: #80786a;
+  --ash: #59545c;
+  --blood-dark: #4f0e13;
+  --blood: #851820;
+  --blood-hi: #bf2630;
+  --ochre: #9e7d3c;
+  --ochre-dim: #5c4822;
+  --sick-green: #5f874c;
+  --sick-green-hi: #89b370;
+  --blue-ink: #27588c;
+  --blue-ink-hi: #4b86c4;
+
+  --parch-bg: #a89470;
+  --parch-dark: #634f33;
+  --ink: #1a120b;
+
+  --font-display: 'Silkscreen', 'Press Start 2P', 'Courier New', monospace;
+  --font-pixel: 'Silkscreen', 'Courier New', monospace;
+  --font-mono: 'VT323', 'Silkscreen', 'Courier New', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--void);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  overflow: hidden;
+  -webkit-font-smoothing: none;
+}
+
+img,
+svg,
+canvas,
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 0;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ochre);
+  outline-offset: 1px;
+}
+
+.crypt-box {
+  background: #0e0c10;
+  border: 2px solid var(--iron);
+  box-shadow:
+    inset 0 0 0 1px #060507,
+    0 0 0 2px #050406;
+}
+
+.crypt-divider {
+  border: 0;
+  border-top: 2px solid var(--stone-edge);
+  margin: 0.45rem 0;
+}
+
+.crypt-btn {
+  background: #17141b;
+  border: 2px solid var(--iron);
+  color: var(--bone);
+  padding: 0.4rem 0.65rem;
+  font-family: var(--font-pixel);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.05), inset -1px -1px 0 #08070a;
+  transition: background 80ms steps(2), border-color 80ms steps(2), color 80ms steps(2);
+}
+
+.crypt-btn:hover:not(:disabled) {
+  background: #241f29;
+  border-color: var(--ochre);
+  color: #efe5cf;
+}
+
+.crypt-btn:active:not(:disabled) {
+  background: #0e0c10;
+  transform: translateY(1px);
+}
+
+.crypt-btn:disabled {
+  color: #4f4b52;
+  border-color: #232026;
+  background: #0d0b0f;
+  cursor: not-allowed;
+}
+
+.crypt-btn--blood {
+  background: #26090c;
+  border-color: var(--blood);
+  color: #e6b8b8;
+}
+
+.crypt-btn--blood:hover:not(:disabled) {
+  background: #3d0d12;
+  border-color: var(--blood-hi);
+  color: #ffe0e0;
+}
+
+.crypt-btn--active {
+  background: #1d2619;
+  border-color: var(--sick-green);
+  color: #c8e3b6;
+}
+
+.notif-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--blood-hi);
+  border: 1px solid #f0b884;
+}
+
+.crt-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.14) 3px
+    ),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+@keyframes torchFlicker {
+  0%, 100% { opacity: 0.72; }
+  33% { opacity: 0.92; }
+  66% { opacity: 0.62; }
+}
+
+@keyframes enemyBreathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes strikeShake {
+  0% { transform: translate(0, 0); filter: brightness(2.6) contrast(1.4); }
+  30% { transform: translate(-6px, 2px); filter: brightness(1.6); }
+  60% { transform: translate(6px, -2px); filter: brightness(1); }
+  100% { transform: translate(0, 0); filter: brightness(1); }
+}
+
+@keyframes dropRise {
+  0% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -46px); }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #08070a;
+}
+::-webkit-scrollbar-thumb {
+  background: #2f2b33;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ochre-dim);
+}

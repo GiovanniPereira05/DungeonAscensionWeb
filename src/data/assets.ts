@@ -4,6 +4,7 @@ export const ASSETS = {
   backgrounds: {
     base: '/assets/bg-base.jpeg',
     baseComFerreiro: '/assets/bg-base-ferreiro.jpeg',
+    baseComAlquimista: '/assets/bg-base-alquimista.jpeg',
     fossoDosCarcereiros: '/assets/bg-fosso-carcereiros.jpeg',
     materiais: '/assets/bg-materiais.jpeg',
   },
@@ -17,6 +18,7 @@ export const ASSETS = {
     mapParchment: '/assets/map-parchment.jpeg',
   },
   items: {
+    alchemist: '/assets/alchemist.png',
     starterKnife: '/assets/starter-knife.png',
     starterArmor: '/assets/starter-armor.png',
   },
@@ -34,6 +36,12 @@ export const ASSETS = {
     cadaverAcorrentado: '/assets/enemies/enemy-cadaver-acorrentado.png',
   },
 } as const;
+
+export function getGatheringSceneAsset(material: ResourceType, corruptionLevel: number): string {
+  return corruptionLevel > 0
+    ? `/assets/bg-gathering-${material}-corruption-${corruptionLevel}.png`
+    : ASSETS.gatheringScenes[material];
+}
 
 export const EQUIPMENT_SLOT_LABELS: Record<EquipmentSlot, string> = {
   helm: 'Elmo',

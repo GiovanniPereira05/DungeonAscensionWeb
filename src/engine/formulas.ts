@@ -4,6 +4,8 @@ import type {
   EquipmentSlot,
   EquipmentSlotState,
   GameState,
+  GatheringUpgradeType,
+  MaterialUpgradeState,
   UpgradeCost,
 } from '../types/game';
 
@@ -28,7 +30,7 @@ export const BASE_PLAYER_ATTACK_INTERVAL_SEC = 1.1;
 export const BASE_ENEMY_ATTACK_INTERVAL_SEC = 1.4;
 
 export function getEnemyAttackInterval(floor: number): number {
-  return floor === 2 ? 0.85 : BASE_ENEMY_ATTACK_INTERVAL_SEC;
+  return floor === 1 ? 1.8 : floor === 2 ? 0.85 : BASE_ENEMY_ATTACK_INTERVAL_SEC;
 }
 
 export function calcBonusFromEquipment(
@@ -106,7 +108,7 @@ export function calcEnemyMaxHp(floor: number): number {
 }
 
 export function calcEnemyAtk(floor: number): number {
-  if (floor === 1) return 2;
+  if (floor === 1) return 3;
   const floorPressure = floor >= 2 ? 1.6 : 1;
   return Math.floor(6 * Math.pow(1.19, Math.max(0, floor - 1)) * floorPressure);
 }
@@ -121,6 +123,26 @@ export function calcBloodReward(floor: number): number {
 
 export function calcGatheringUpgradeCost(baseCost: number, upgradeLevel: number): number {
   return Math.floor(baseCost * Math.pow(1.35, Math.max(0, upgradeLevel)));
+}
+
+export const GATHERING_CAPACITY_STEP = 25;
+export const MAX_GATHERING_CORRUPTION = 3;
+
+export function getGatheringUpgradeLevel(upgrade: MaterialUpgradeState, type: GatheringUpgradeType): number {
+  return type === 'click' ? upgrade.clickLevel : type === 'auto' ? upgrade.autoLevel : type === 'capacity' ? upgrade.capacityLevel : upgrade.corruptionLevel;
+}
+
+export function getGatheringUpgradeCost(baseCost: number, upgrade: MaterialUpgradeState, type: GatheringUpgradeType): number {
+  if (type === 'corruption') return Math.floor(baseCost * 5 * Math.pow(2, upgrade.corruptionLevel));
+  return calcGatheringUpgradeCost(baseCost * (type === 'capacity' ? 2 : 1), getGatheringUpgradeLevel(upgrade, type));
+}
+
+export function getGatheringRate(upgrade: MaterialUpgradeState): number {
+  return upgrade.autoLevel / 5;
+}
+
+export function getGatheringClickPower(upgrade: MaterialUpgradeState): number {
+  return 1 + upgrade.clickLevel;
 }
 
 export function canAffordCost(state: GameState, cost: UpgradeCost): boolean {

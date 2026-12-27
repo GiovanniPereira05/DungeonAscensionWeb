@@ -13,6 +13,39 @@ def save_scene(name, offset_x):
     centered.paste(layer, (offset_x, 0))
     enlarged = centered.resize(background.size, Image.Resampling.NEAREST)
     Image.alpha_composite(background, enlarged).convert('RGB').save(root / f'public/assets/bg-gathering-{name}.png', optimize=True)
+    for tier in range(1, 4):
+        decorated = centered.copy()
+        ink = ImageDraw.Draw(decorated)
+        veins = {
+            'wood': [[(155,101),(159,110),(165,118),(170,125)], [(164,119),(171,121),(180,125)], [(166,130),(171,137),(182,141)]],
+            'stone': [[(173,116),(169,124),(175,130),(173,137)], [(157,126),(154,133),(158,138)], [(187,129),(190,136),(195,140)]],
+            'herb': [[(170,119),(169,127),(170,136),(170,146)], [(161,128),(163,135),(166,144)], [(177,131),(176,140),(181,146)]],
+        }[name]
+        for vein in veins[:tier]:
+            ink.line(vein, fill=('#65232a', '#81232d', '#982b35')[tier-1], width=1)
+        # Keep the veins inside the material's silhouette.
+        decorated.putalpha(centered.getchannel('A'))
+        ink = ImageDraw.Draw(decorated)
+        if name == 'herb':
+            for x, y in [(170,118),(162,130),(177,132)][:tier]:
+                ink.polygon([(x-2,y),(x-1,y-2),(x+1,y-2),(x+2,y),(x+1,y+2),(x-1,y+2)], fill='#741c29')
+                ink.point((x-1,y-1), fill='#e25b54')
+        box = decorated.getbbox()
+        node = decorated.crop(box)
+        scale = 1 + tier * 0.2
+        node = node.resize((round(node.width * scale), round(node.height * scale)), Image.Resampling.NEAREST)
+        anchor_x, anchor_y = (box[0] + box[2]) // 2, box[3]
+        scene = Image.new('RGBA', layer.size)
+        pool = ImageDraw.Draw(scene)
+        spread = 8 + tier * 5
+        pool.polygon([(anchor_x-spread,anchor_y-2),(anchor_x-spread//2,anchor_y-5),
+                      (anchor_x+spread//2,anchor_y-4),(anchor_x+spread,anchor_y),
+                      (anchor_x+spread//2,anchor_y+2),(anchor_x-spread//2,anchor_y+2)], fill='#47151d')
+        pool.line([(anchor_x-spread+3,anchor_y),(anchor_x-2,anchor_y+1),(anchor_x+spread-3,anchor_y)], fill='#84232c')
+        scene.paste(node, (anchor_x-node.width//2, anchor_y-node.height), node)
+        enlarged = scene.resize(background.size, Image.Resampling.NEAREST)
+        Image.alpha_composite(background, enlarged).convert('RGB').save(
+            root / f'public/assets/bg-gathering-{name}-corruption-{tier}.png', optimize=True)
 
 def clear_layer():
     global layer, draw

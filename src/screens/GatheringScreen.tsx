@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
+import { AnimatedSceneImage } from '../components/SceneAtmosphere';
 import {
   BloodDropIcon,
   ResourcePixelIcon,
 } from '../components/PixelIcons';
-import { ASSETS, RESOURCE_LABELS } from '../data/assets';
-import { calcGatheringUpgradeCost } from '../engine/formulas';
+import { getGatheringSceneAsset, RESOURCE_LABELS } from '../data/assets';
+import { GATHERING_CAPACITY_STEP, MAX_GATHERING_CORRUPTION, getGatheringClickPower, getGatheringRate, getGatheringUpgradeCost, getGatheringUpgradeLevel } from '../engine/formulas';
 import { gameStore } from '../state/gameStore';
 import { useGameStore } from '../state/useGameStore';
-import type { ResourceType } from '../types/game';
+import type { GatheringUpgradeType, ResourceType } from '../types/game';
 
 interface FloatingDrop {
   id: number;
@@ -16,6 +17,8 @@ interface FloatingDrop {
 }
 
 const MATERIALS: ResourceType[] = ['wood', 'stone', 'herb'];
+const UPGRADE_TYPES: GatheringUpgradeType[] = ['click', 'auto', 'capacity', 'corruption'];
+const UPGRADE_LABELS: Record<GatheringUpgradeType, string> = { click: 'Coleta por clique', auto: 'Produção automática', capacity: 'Capacidade', corruption: 'Evolução de corrupção' };
 const SCENE_NODES: Record<ResourceType, { left: string; top: string; width: string; height: string }> = {
   wood: { left: '40%', top: '43%', width: '19%', height: '34%' },
   stone: { left: '41%', top: '60%', width: '19%', height: '20%' },
@@ -32,8 +35,12 @@ export const GatheringScreen: React.FC = () => {
   const currentQty = state.resources[active];
   const isFull = currentQty >= cap;
   const meta = RESOURCE_LABELS[active];
-  const cost = calcGatheringUpgradeCost(meta.baseCost, upg.level);
-  const canAfford = state.player.blood >= cost;
+  const upgradeValues: Record<GatheringUpgradeType, string> = {
+    click: `${getGatheringClickPower(upg)} → ${getGatheringClickPower(upg) + 1} / clique`,
+    auto: `${getGatheringRate(upg).toFixed(1)} → ${(getGatheringRate(upg) + 0.2).toFixed(1)} /s`,
+    capacity: `${cap} → ${cap + GATHERING_CAPACITY_STEP}`,
+    corruption: upg.corruptionLevel >= MAX_GATHERING_CORRUPTION ? 'Estágio máximo' : `Estágio ${upg.corruptionLevel} → ${upg.corruptionLevel + 1}`,
+  };
 
   const handleGather = (material: ResourceType) => {
     const gained = gameStore.gatherActiveMaterial(material);
@@ -48,7 +55,7 @@ export const GatheringScreen: React.FC = () => {
   return (
     <div className="split-screen">
       {/* Barra Lateral Esquerda */}
-      <aside className="grim-left">
+      <aside className="grim-left gathering-sidebar">
         <button
           type="button"
           className="crypt-btn"
@@ -65,29 +72,22 @@ export const GatheringScreen: React.FC = () => {
             <span>{state.player.blood}</span>
           </div>
 
-          <h3 className="grim-section-title">Nutrir {meta.name}</h3>
-          <div
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '1rem',
-              color: 'var(--bone-dim)',
-              marginBottom: '0.4rem',
-              lineHeight: 1.15,
-            }}
-          >
-            Nv. {upg.level} · +{upg.clickPower} / clique
-            <br />
-            Auto: {upg.autoRate}/s
+          <h3 className="grim-section-title">Melhorias de {meta.name}</h3>
+          <div className="gather-upgrades">
+            {UPGRADE_TYPES.map((type) => {
+              const cost = getGatheringUpgradeCost(meta.baseCost, upg, type);
+              return (
+                <div key={type} className="gather-upgrades__row">
+                  <strong>{UPGRADE_LABELS[type]}</strong>
+                  <span>Nv. {getGatheringUpgradeLevel(upg, type)} · {upgradeValues[type]}</span>
+                  <button type="button" className="crypt-btn crypt-btn--blood" disabled={state.player.blood < cost || (type === 'corruption' && upg.corruptionLevel >= MAX_GATHERING_CORRUPTION)}
+                    onClick={() => gameStore.purchaseGatheringUpgrade(active, type)}>
+                    {type === 'corruption' && upg.corruptionLevel >= MAX_GATHERING_CORRUPTION ? 'Máximo' : `Melhorar · ${cost} sangue`}
+                  </button>
+                </div>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            className="crypt-btn crypt-btn--blood"
-            style={{ width: '100%' }}
-            disabled={!canAfford}
-            onClick={() => gameStore.purchaseGatheringUpgrade(active)}
-          >
-            Ofertar {cost}
-          </button>
         </div>
 
         <div style={{ marginTop: 'auto' }}>
@@ -121,11 +121,11 @@ export const GatheringScreen: React.FC = () => {
 
       <main className="center-arena gather-scene" style={{ padding: 0 }}>
         <div className="gather-scene__art">
-          <img src={ASSETS.gatheringScenes[active]} alt={`Câmara de ${meta.name}`} className="gather-scene__image pixel-art" />
+          <AnimatedSceneImage scene={upg.corruptionLevel ? `gather-${active}-corruption-${upg.corruptionLevel}` : `gather-${active}`} src={getGatheringSceneAsset(active, upg.corruptionLevel)} alt={`Câmara de ${meta.name}`} className="gather-scene__image" />
             <button
               type="button"
               className="gather-scene__node"
-              style={SCENE_NODES[active]}
+              style={{ ...SCENE_NODES[active], transform: `scale(${1 + upg.corruptionLevel * 0.2})`, transformOrigin: 'center bottom' }}
               aria-label={`Coletar ${meta.name}`}
               title={`Coletar ${meta.name}`}
               onClick={() => handleGather(active)}
@@ -140,7 +140,7 @@ export const GatheringScreen: React.FC = () => {
           <h2 className="gather-title">{meta.name}</h2>
           <p className="gather-sub">{meta.corruptedDesc}</p>
           <div className="gather-stock-line" style={{ color: isFull ? '#e06c6c' : undefined }}>
-            {currentQty}/{cap} · {isFull ? 'CHEIO' : `${upg.autoRate}/s`}
+            {currentQty}/{cap} · {isFull ? 'CHEIO' : `${getGatheringRate(upg).toFixed(1)}/s`}
           </div>
         </div>
       </main>

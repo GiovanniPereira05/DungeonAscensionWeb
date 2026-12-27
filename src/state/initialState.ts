@@ -35,6 +35,9 @@ export function createInitialState(): GameState {
     },
     inventory: {
       potions: [],
+      equippedPotions: [null, null],
+      potionCooldownUntil: 0,
+      potionEffects: [],
     },
     gathering: {
       activeMaterial: 'wood',
@@ -44,9 +47,9 @@ export function createInitialState(): GameState {
         herb: INITIAL_MATERIAL_CAPACITY,
       },
       upgrades: {
-        wood: { level: 0, autoRate: 0, clickPower: 1 },
-        stone: { level: 0, autoRate: 0, clickPower: 1 },
-        herb: { level: 0, autoRate: 0, clickPower: 1 },
+        wood: { clickLevel: 0, autoLevel: 0, capacityLevel: 0, corruptionLevel: 0 },
+        stone: { clickLevel: 0, autoLevel: 0, capacityLevel: 0, corruptionLevel: 0 },
+        herb: { clickLevel: 0, autoLevel: 0, capacityLevel: 0, corruptionLevel: 0 },
       },
     },
     progress: {
@@ -63,6 +66,7 @@ export function createInitialState(): GameState {
       blacksmithCutscenePending: false,
       awaitingNextFloor: false,
       unlockedAlchemist: false,
+      alchemistCutsceneSeen: false,
       unlockedRitual: false,
       pickedStarterKnife: false,
       pickedStarterArmor: false,

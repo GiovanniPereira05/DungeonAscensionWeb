@@ -1,4 +1,5 @@
 import { EQUIPMENT_SLOT_LABELS, RESOURCE_LABELS } from '../data/assets';
+import { POTION_COOLDOWN_SEC, POTION_RECIPES } from '../data/potions';
 import { FIRST_FLOOR_BOSS, getEnemyForFloor } from '../data/enemies';
 import {
   EQUIPMENT_ORDER,
@@ -17,7 +18,11 @@ import {
   calcEnemyAtk,
   calcEnemyMaxHp,
   calcEnemyXpReward,
-  calcGatheringUpgradeCost,
+  getGatheringUpgradeCost,
+  getGatheringRate,
+  getGatheringClickPower,
+  GATHERING_CAPACITY_STEP,
+  MAX_GATHERING_CORRUPTION,
   calcMaxHp,
   calcOfflineElapsedSec,
   calcPlayerAttackInterval,
@@ -29,9 +34,12 @@ import {
 import { TickEngine } from '../engine/tickEngine';
 import type {
   CombatSnapshot,
+  CombatLogEntry,
   EquipmentSlot,
   EquipmentSlotState,
   GameState,
+  GatheringUpgradeType,
+  MaterialUpgradeState,
   OverlayId,
   ResourceType,
   ScreenId,
@@ -52,6 +60,7 @@ export interface StoreSnapshot {
   overlay: OverlayId;
   isDungeonPaused: boolean;
   combat: CombatSnapshot | null;
+  combatLog: CombatLogEntry[];
   toasts: ToastNotification[];
   hasNotifications: {
     gathering: boolean;
@@ -75,6 +84,19 @@ function readSlotLevel(val: unknown): EquipmentSlotState {
     return { level: 1 };
   }
   return { level: 0 };
+}
+
+function normalizeGatheringUpgrade(value: unknown, capacity: number): MaterialUpgradeState {
+  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const level = (v: unknown, fallback: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : fallback;
+  const legacyLevel = level(raw.level, 0);
+  return {
+    clickLevel: level(raw.clickLevel, legacyLevel),
+    autoLevel: level(raw.autoLevel, legacyLevel),
+    capacityLevel: level(raw.capacityLevel, Math.max(0, Math.floor((capacity - INITIAL_MATERIAL_CAPACITY) / GATHERING_CAPACITY_STEP))),
+    corruptionLevel: Math.min(MAX_GATHERING_CORRUPTION, level(raw.corruptionLevel, 0)),
+  };
 }
 
 function normalizeSave(raw: unknown): GameState | null {
@@ -148,6 +170,12 @@ function normalizeSave(raw: unknown): GameState | null {
       potions: Array.isArray(rawInventory?.potions)
         ? (rawInventory.potions as GameState['inventory']['potions'])
         : [],
+      equippedPotions: Array.isArray(rawInventory?.equippedPotions)
+        ? [0, 1].map((i) => POTION_RECIPES.some((p) => p.id === (rawInventory.equippedPotions as unknown[])[i])
+          ? (rawInventory.equippedPotions as string[])[i] : null) as [string | null, string | null]
+        : [null, null],
+      potionCooldownUntil: typeof rawInventory?.potionCooldownUntil === 'number' ? rawInventory.potionCooldownUntil : 0,
+      potionEffects: Array.isArray(rawInventory?.potionEffects) ? rawInventory.potionEffects as GameState['inventory']['potionEffects'] : [],
     },
     gathering: {
       activeMaterial:
@@ -160,18 +188,9 @@ function normalizeSave(raw: unknown): GameState | null {
         herb: capOrDefault(rawCapacity.herb),
       },
       upgrades: {
-        wood: {
-          ...fallback.gathering.upgrades.wood,
-          ...((rawUpgrades.wood ?? {}) as Partial<GameState['gathering']['upgrades']['wood']>),
-        },
-        stone: {
-          ...fallback.gathering.upgrades.stone,
-          ...((rawUpgrades.stone ?? {}) as Partial<GameState['gathering']['upgrades']['stone']>),
-        },
-        herb: {
-          ...fallback.gathering.upgrades.herb,
-          ...((rawUpgrades.herb ?? {}) as Partial<GameState['gathering']['upgrades']['herb']>),
-        },
+        wood: normalizeGatheringUpgrade(rawUpgrades.wood, capOrDefault(rawCapacity.wood)),
+        stone: normalizeGatheringUpgrade(rawUpgrades.stone, capOrDefault(rawCapacity.stone)),
+        herb: normalizeGatheringUpgrade(rawUpgrades.herb, capOrDefault(rawCapacity.herb)),
       },
     },
     progress: {
@@ -205,6 +224,7 @@ function normalizeSave(raw: unknown): GameState | null {
       blacksmithCutscenePending: Boolean(rawProgress.blacksmithCutscenePending),
       awaitingNextFloor: Boolean(rawProgress.awaitingNextFloor),
       unlockedAlchemist: Boolean(rawProgress.unlockedAlchemist),
+      alchemistCutsceneSeen: Boolean(rawProgress.alchemistCutsceneSeen),
       unlockedRitual,
       pickedStarterKnife,
       pickedStarterArmor,
@@ -230,6 +250,8 @@ class GameStore {
   private overlay: OverlayId = 'none';
   private isDungeonPaused = false;
   private combat: CombatSnapshot | null = null;
+  private combatLog: CombatLogEntry[] = [];
+  private nextLogId = 1;
   private toasts: ToastNotification[] = [];
   private nextDmgId = 1;
   private listeners = new Set<Listener>();
@@ -278,11 +300,8 @@ class GameStore {
   private buildSnapshot(): StoreSnapshot {
     const { blood } = this.state.player;
     const canUpgradeAnyMaterial = (['wood', 'stone', 'herb'] as ResourceType[]).some((mat) => {
-      const cost = calcGatheringUpgradeCost(
-        RESOURCE_LABELS[mat].baseCost,
-        this.state.gathering.upgrades[mat].level,
-      );
-      return blood >= cost;
+      return (['click', 'auto', 'capacity'] as GatheringUpgradeType[]).some((type) =>
+        blood >= getGatheringUpgradeCost(RESOURCE_LABELS[mat].baseCost, this.state.gathering.upgrades[mat], type));
     });
 
     const canUpgradeAnyEquipment =
@@ -299,6 +318,7 @@ class GameStore {
       overlay: this.overlay,
       isDungeonPaused: this.isDungeonPaused,
       combat: this.combat,
+      combatLog: this.combatLog,
       toasts: this.toasts,
       hasNotifications: {
         gathering: canUpgradeAnyMaterial,
@@ -337,7 +357,7 @@ class GameStore {
       ? FIRST_FLOOR_BOSS
       : getEnemyForFloor(isBoss ? 10 : floor);
     const bossHpMultiplier = floor === 1 ? 1.25 : 2.2;
-    const bossAtkMultiplier = floor === 1 ? 1 : 1.5;
+    const bossAtkMultiplier = floor === 1 ? 0.75 : 1.5;
     const enemyMaxHp = Math.floor(calcEnemyMaxHp(floor) * def.hpMultiplier * (isBoss ? bossHpMultiplier : 1));
     const enemyAtk = Math.floor(calcEnemyAtk(floor) * def.atkMultiplier * (isBoss ? bossAtkMultiplier : 1));
     const bloodReward = Math.floor(calcBloodReward(floor) * def.bloodMultiplier * (isBoss ? 2 : 1));
@@ -385,13 +405,19 @@ class GameStore {
     }, DAMAGE_NUM_DURATION_MS);
   }
 
+  private logCombat(text: string, tone: CombatLogEntry['tone']): void {
+    this.combatLog = [{ id: this.nextLogId++, text, tone }, ...this.combatLog].slice(0, 40);
+  }
+
   private applyDamageToEnemy(rawDamage: number, isClick: boolean): void {
     if (!this.combat || this.state.progress.currentScreen !== 'dungeon' || this.isDungeonPaused || this.state.progress.blacksmithCutscenePending) {
       return;
     }
     const { critChancePct } = calcBonusFromEquipment(this.state.player.equipped);
     const isCritical = Math.random() * 100 < critChancePct;
-    const dmg = Math.max(1, Math.round(rawDamage * (isCritical ? 1.5 : 1)));
+    const attackBuff = this.state.inventory.potionEffects.find((e) => e.effect === 'buff' && e.expiresAt > Date.now());
+    const dmg = Math.max(1, Math.round(rawDamage * (1 + (attackBuff?.power ?? 0) / 100) * (isCritical ? 1.5 : 1)));
+    this.logCombat(`${isCritical ? 'Crítico' : 'Ataque'} em ${this.combat.enemyName}: ${Math.min(dmg, this.combat.enemyHp)} de dano.`, 'player');
     this.pushDamageNumber(dmg, isClick, isCritical);
 
     const remaining = this.combat.enemyHp - dmg;
@@ -416,6 +442,7 @@ class GameStore {
   private handleEnemyDefeated(): void {
     if (!this.combat) return;
     const defeated = this.combat;
+    this.logCombat(`${defeated.enemyName} foi derrotado.`, 'event');
     const prevFloor = this.state.progress.currentFloor;
     let nextXp = this.state.player.xp + defeated.xpReward;
     let nextLevel = this.state.player.level;
@@ -493,6 +520,16 @@ class GameStore {
       this.saveToStorage(false);
     }
 
+    this.emit();
+  }
+
+  public completeAlchemistCutscene(): void {
+    if (!this.state.progress.unlockedAlchemist || this.state.progress.alchemistCutsceneSeen) return;
+    this.state = {
+      ...this.state,
+      progress: { ...this.state.progress, alchemistCutsceneSeen: true },
+    };
+    this.saveToStorage(false);
     this.emit();
   }
 
@@ -679,7 +716,7 @@ class GameStore {
         const cap = loaded.gathering.capacity[mat];
         const current = loaded.resources[mat];
         if (current >= cap) return;
-        const rate = loaded.gathering.upgrades[mat].autoRate;
+        const rate = getGatheringRate(loaded.gathering.upgrades[mat]);
         if (rate <= 0) return;
         const gained = Math.floor(rate * elapsedSec);
         if (gained > 0) {
@@ -756,7 +793,7 @@ class GameStore {
         this.resourceFrac[mat] = 0;
         return;
       }
-      const rate = this.state.gathering.upgrades[mat].autoRate;
+      const rate = getGatheringRate(this.state.gathering.upgrades[mat]);
       if (rate > 0) {
         this.resourceFrac[mat] += rate * ctx.dtSec;
         const gained = Math.floor(this.resourceFrac[mat]);
@@ -821,8 +858,12 @@ class GameStore {
       ) {
         const { bonusDefEquip } = calcBonusFromEquipment(this.state.player.equipped);
         const def = calcDef(this.state.player.level, bonusDefEquip);
-        const dmgTaken = calcDamageTaken(this.combat.enemyAtk, def);
+        const ward = this.state.inventory.potionEffects.find((e) => e.effect === 'resist' && e.expiresAt > Date.now());
+        const baseDamage = calcDamageTaken(this.combat.enemyAtk, def);
+        const dmgTaken = this.combat.isBoss && ward
+          ? Math.max(1, Math.round(baseDamage * (1 - ward.power / 100))) : baseDamage;
         const nextHp = this.state.player.hp - dmgTaken;
+        this.logCombat(`${this.combat.enemyName} causou ${dmgTaken} de dano.`, 'enemy');
 
         this.combat = {
           ...this.combat,
@@ -872,6 +913,57 @@ class GameStore {
     this.emit();
   }
 
+  public craftPotion(id: string): void {
+    const recipe = POTION_RECIPES.find((p) => p.id === id);
+    if (!recipe || !this.state.progress.unlockedAlchemist || this.state.resources.herb < recipe.herbCost || this.state.player.blood < recipe.bloodCost) return;
+    const potions = [...this.state.inventory.potions];
+    const index = potions.findIndex((p) => p.id === id);
+    if (index >= 0) potions[index] = { ...potions[index], quantity: potions[index].quantity + 1 };
+    else potions.push({ id, name: recipe.name, effect: recipe.effect, power: recipe.power, durationSec: recipe.durationSec, quantity: 1 });
+    this.state = {
+      ...this.state,
+      resources: { ...this.state.resources, herb: this.state.resources.herb - recipe.herbCost },
+      player: { ...this.state.player, blood: this.state.player.blood - recipe.bloodCost },
+      inventory: { ...this.state.inventory, potions },
+    };
+    this.saveToStorage(false);
+    this.emit();
+  }
+
+  public equipPotion(slot: 0 | 1, id: string | null): void {
+    if (id && !this.state.inventory.potions.some((p) => p.id === id && p.quantity > 0)) return;
+    const equippedPotions: [string | null, string | null] = [...this.state.inventory.equippedPotions];
+    if (id && equippedPotions[1 - slot] === id) equippedPotions[1 - slot] = null;
+    equippedPotions[slot] = id;
+    this.state = { ...this.state, inventory: { ...this.state.inventory, equippedPotions } };
+    this.saveToStorage(false);
+    this.emit();
+  }
+
+  public usePotion(slot: 0 | 1): void {
+    const now = Date.now();
+    const inventory = this.state.inventory;
+    if (inventory.potionCooldownUntil > now) return;
+    const id = inventory.equippedPotions[slot];
+    const potion = inventory.potions.find((p) => p.id === id && p.quantity > 0);
+    const recipe = POTION_RECIPES.find((p) => p.id === id);
+    if (!potion || !recipe || (recipe.effect === 'heal' && this.state.player.hp >= this.state.player.maxHp)) return;
+    const effects = inventory.potionEffects.filter((e) => e.expiresAt > now && e.effect !== recipe.effect);
+    if (recipe.effect !== 'heal') effects.push({ effect: recipe.effect, power: recipe.power, expiresAt: now + (recipe.durationSec ?? 0) * 1000 });
+    this.state = {
+      ...this.state,
+      player: recipe.effect === 'heal' ? { ...this.state.player, hp: Math.min(this.state.player.maxHp, this.state.player.hp + recipe.power) } : this.state.player,
+      inventory: {
+        ...inventory,
+        potions: inventory.potions.map((p) => p.id === id ? { ...p, quantity: p.quantity - 1 } : p).filter((p) => p.quantity > 0),
+        potionEffects: effects,
+        potionCooldownUntil: now + POTION_COOLDOWN_SEC * 1000,
+      },
+    };
+    this.saveToStorage(false);
+    this.emit();
+  }
+
   public enterDungeonAtFloor(floor: number): void {
     const progress = this.state.progress;
     if (!Number.isInteger(floor) || floor < 1 || floor > Math.min(FLOORS_PER_MAP, progress.highestFloor)) return;
@@ -880,6 +972,7 @@ class GameStore {
       return;
     }
     const sameFloor = floor === progress.currentFloor;
+    this.combatLog = [];
     this.state = {
       ...this.state,
       progress: {
@@ -899,6 +992,7 @@ class GameStore {
   }
 
   public navigate(screen: ScreenId): void {
+    if (screen === 'alchemist' && !this.state.progress.unlockedAlchemist) return;
     if (screen === 'blacksmith' && !this.state.progress.unlockedBlacksmith) {
       this.notify('Ferreiro bloqueado.', 'warn');
       return;
@@ -981,7 +1075,7 @@ class GameStore {
       return 0;
     }
 
-    const power = this.state.gathering.upgrades[mat].clickPower;
+    const power = getGatheringClickPower(this.state.gathering.upgrades[mat]);
     const nextValue = Math.min(cap, current + power);
     const gained = nextValue - current;
 
@@ -1010,9 +1104,10 @@ class GameStore {
     return gained;
   }
 
-  public purchaseGatheringUpgrade(material: ResourceType): void {
+  public purchaseGatheringUpgrade(material: ResourceType, type: GatheringUpgradeType): void {
     const upg = this.state.gathering.upgrades[material];
-    const cost = calcGatheringUpgradeCost(RESOURCE_LABELS[material].baseCost, upg.level);
+    if (type === 'corruption' && upg.corruptionLevel >= MAX_GATHERING_CORRUPTION) return;
+    const cost = getGatheringUpgradeCost(RESOURCE_LABELS[material].baseCost, upg, type);
     if (this.state.player.blood < cost) {
       this.notify(`Sangue insuficiente (${this.state.player.blood}/${cost}).`, 'warn');
       return;
@@ -1026,19 +1121,24 @@ class GameStore {
       },
       gathering: {
         ...this.state.gathering,
+        capacity: type === 'capacity' ? {
+          ...this.state.gathering.capacity,
+          [material]: this.state.gathering.capacity[material] + GATHERING_CAPACITY_STEP,
+        } : this.state.gathering.capacity,
         upgrades: {
           ...this.state.gathering.upgrades,
           [material]: {
-            level: upg.level + 1,
-            clickPower: upg.clickPower + 1,
-            autoRate: +(upg.autoRate + 0.2).toFixed(1),
+            ...upg,
+            clickLevel: upg.clickLevel + (type === 'click' ? 1 : 0),
+            autoLevel: upg.autoLevel + (type === 'auto' ? 1 : 0),
+            capacityLevel: upg.capacityLevel + (type === 'capacity' ? 1 : 0),
+            corruptionLevel: upg.corruptionLevel + (type === 'corruption' ? 1 : 0),
           },
         },
       },
     };
     this.saveToStorage(false);
     this.emit();
-    this.notify(`${RESOURCE_LABELS[material].name} Nv.${upg.level + 1}`, 'gain');
   }
 
   public toggleAutoAdvance(): void {

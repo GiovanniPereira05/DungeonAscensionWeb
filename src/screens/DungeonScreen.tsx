@@ -1,12 +1,14 @@
 import React from 'react';
 import { BloodDropIcon } from '../components/PixelIcons';
+import { PotionSlots } from '../components/PotionSlots';
+import { AmbientDungeonBackdrop } from '../components/SceneAtmosphere';
 import { ASSETS } from '../data/assets';
 import { getCommonEnemiesPerFloor } from '../engine/formulas';
 import { gameStore } from '../state/gameStore';
 import { useGameStore } from '../state/useGameStore';
 
 export const DungeonScreen: React.FC = () => {
-  const { state, isDungeonPaused, combat } = useGameStore();
+  const { state, isDungeonPaused, combat, combatLog } = useGameStore();
   const floor = state.progress.currentFloor;
   const kills = state.progress.killsInFloor;
   const enemiesPerFloor = getCommonEnemiesPerFloor(floor);
@@ -61,7 +63,17 @@ export const DungeonScreen: React.FC = () => {
           })}
         </div>
 
+        <section className="combat-log" aria-label="Log da luta">
+          <h3 className="grim-section-title">Log da luta</h3>
+          <div className="combat-log__entries">
+            {combatLog.length === 0 ? <span className="combat-log__empty">Aguardando combate.</span> : combatLog.map((entry) => (
+              <div key={entry.id} className={`combat-log__entry combat-log__entry--${entry.tone}`}>{entry.text}</div>
+            ))}
+          </div>
+        </section>
+
         <div className="dungeon-left-controls">
+          <PotionSlots />
           <button
             type="button"
             className={`crypt-btn ${isDungeonPaused ? 'crypt-btn--blood' : ''}`}
@@ -90,20 +102,18 @@ export const DungeonScreen: React.FC = () => {
 
       {/* Centro minimalista: apenas cenário, barra de HP e inimigo clicável */}
       <main className="center-arena" style={{ padding: 0 }}>
-        <img
+        <AmbientDungeonBackdrop
           src={ASSETS.backgrounds.fossoDosCarcereiros}
           alt="Fosso dos Carcereiros"
-          className="scene-bg scene-bg--dungeon pixel-art"
         />
         <div className="scene-darkness" />
-        <div className="torch-aura torch-aura--left" />
-        <div className="torch-aura torch-aura--right" />
 
         {combat && (
           <div className="dungeon-enemy-stage">
             {isDungeonPaused && <div className="paused-banner">PAUSADO</div>}
 
-            <div className="enemy-header">
+            <div className="enemy-sprite-wrap">
+              <div className="enemy-header">
                 <div className={`enemy-name ${isBossWave ? 'enemy-name--boss' : ''}`}>
                   {isBossWave && <span className="enemy-name__boss-label">Chefe</span>}
                   <strong>{combat.enemyName}</strong>
@@ -112,9 +122,8 @@ export const DungeonScreen: React.FC = () => {
               <div className={`enemy-hp-bar ${isBossWave ? 'enemy-hp-bar--boss' : ''}`}>
                 <div className="enemy-hp-fill" style={{ width: `${enemyHpPct}%` }} />
               </div>
-            </div>
+              </div>
 
-            <div className="enemy-sprite-wrap">
               <button
                 type="button"
                 className="enemy-click-btn"

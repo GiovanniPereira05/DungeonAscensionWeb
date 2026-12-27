@@ -1,11 +1,13 @@
 import React, { useEffect } from 'react';
 import { IntroSequence } from './components/IntroSequence';
 import { BlacksmithCutscene } from './components/BlacksmithCutscene';
+import { AlchemistCutscene } from './components/AlchemistCutscene';
 import { InventoryOverlay, InventoryView } from './components/InventoryOverlay';
 import { MapOverlay } from './components/MapOverlay';
 import { RightSidebar } from './components/RightSidebar';
 import { BaseScreen } from './screens/BaseScreen';
 import { BlacksmithScreen } from './screens/BlacksmithScreen';
+import { AlchemistScreen } from './screens/AlchemistScreen';
 import { DungeonScreen } from './screens/DungeonScreen';
 import { FloorSelectScreen } from './screens/FloorSelectScreen';
 import { GatheringScreen } from './screens/GatheringScreen';
@@ -35,6 +37,8 @@ export const App: React.FC = () => {
         return <FloorSelectScreen />;
       case 'blacksmith':
         return <BlacksmithScreen />;
+      case 'alchemist':
+        return <AlchemistScreen />;
       case 'sacrifice':
         return <SacrificeScreen />;
       case 'inventory':
@@ -55,6 +59,10 @@ export const App: React.FC = () => {
 
   if (state.progress.blacksmithCutscenePending) {
     return <BlacksmithCutscene />;
+  }
+
+  if (state.progress.currentScreen === 'base' && state.progress.unlockedAlchemist && !state.progress.alchemistCutsceneSeen) {
+    return <AlchemistCutscene />;
   }
 
   const isMapOpen = overlay === 'map';

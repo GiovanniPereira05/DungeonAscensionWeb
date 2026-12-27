@@ -40,6 +40,7 @@ export const RightSidebar: React.FC = () => {
           title={`HP ${state.player.hp}/${stats.maxHp}`}
         >
           <div className="hud-bar-fill hud-bar-fill--hp" style={{ width: `${hpPct}%` }} />
+          <span key={state.player.hp} className="hud-hp-flash" aria-hidden="true" />
           <span className="hud-bar-label">
             {state.player.hp}/{stats.maxHp}
           </span>

@@ -10,6 +10,7 @@ import { gameStore } from '../state/gameStore';
 import { useGameStore } from '../state/useGameStore';
 import type { ResourceType } from '../types/game';
 import { BloodDropIcon, ResourcePixelIcon } from './PixelIcons';
+import { PotionSlots } from './PotionSlots';
 
 const RESOURCES: ResourceType[] = ['wood', 'stone', 'herb'];
 
@@ -145,6 +146,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ asModal = false })
       </div>
 
       {/* Poções */}
+      <PotionSlots />
       <h3 className="grim-section-title">Poções ({state.inventory.potions.length})</h3>
       {state.inventory.potions.length === 0 ? (
         <div style={{ color: 'var(--ash)', fontFamily: 'var(--font-mono)', fontSize: '1.05rem', padding: '0.4rem 0' }}>

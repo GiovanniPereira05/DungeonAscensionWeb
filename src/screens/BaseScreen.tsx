@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatedSceneImage } from '../components/SceneAtmosphere';
 import {
   BloodDropIcon,
   HerbIcon,
@@ -19,8 +20,11 @@ export const BaseScreen: React.FC = () => {
   } = state.progress;
 
   const baseBg = unlockedBlacksmith
-    ? ASSETS.backgrounds.baseComFerreiro
+    ? (state.progress.unlockedAlchemist ? ASSETS.backgrounds.baseComAlquimista : ASSETS.backgrounds.baseComFerreiro)
     : ASSETS.backgrounds.base;
+  const baseScene = unlockedBlacksmith
+    ? (state.progress.unlockedAlchemist ? 'base-alchemist' : 'base-blacksmith')
+    : 'base';
 
   return (
     <div className="base-scene">
@@ -42,14 +46,13 @@ export const BaseScreen: React.FC = () => {
 
       {/* Palco 16:9 exato preservando toda a sala e hitboxes alinhadas ao sprite */}
       <div className="base-stage-frame">
-        <img
+        <AnimatedSceneImage
+          scene={baseScene}
           src={baseBg}
           alt={unlockedBlacksmith ? 'Base com Ferreiro' : 'Base'}
-          className="base-stage-img pixel-art"
+          className="base-stage-img"
         />
 
-        <div className="base-torch-glow base-torch-glow--left" aria-hidden="true" />
-        <div className="base-torch-glow base-torch-glow--right" aria-hidden="true" />
 
         {/* Itens iniciais abandonados na sala na primeira visita */}
         {!pickedStarterArmor && (
@@ -91,6 +94,13 @@ export const BaseScreen: React.FC = () => {
             aria-label="Ferreiro"
           >
             <span className="base-hitbox__label">Ferreiro</span>
+          </button>
+        )}
+
+        {state.progress.unlockedAlchemist && (
+          <button type="button" className="base-alchemist-npc" onClick={() => gameStore.navigate('alchemist')} aria-label="Alquimista" title="Alquimista">
+            {!unlockedBlacksmith && <AnimatedSceneImage scene="alchemist" src={ASSETS.items.alchemist} alt="" className="alchemist-sprite" />}
+            <span className="base-hitbox__label">Alquimista</span>
           </button>
         )}
 

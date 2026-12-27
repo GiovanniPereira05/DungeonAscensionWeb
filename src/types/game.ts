@@ -46,13 +46,19 @@ export interface PotionItem {
 
 export interface InventoryState {
   potions: PotionItem[];
+  equippedPotions: [string | null, string | null];
+  potionCooldownUntil: number;
+  potionEffects: { effect: 'buff' | 'resist'; power: number; expiresAt: number }[];
 }
 
 export interface MaterialUpgradeState {
-  level: number;
-  autoRate: number;
-  clickPower: number;
+  clickLevel: number;
+  autoLevel: number;
+  capacityLevel: number;
+  corruptionLevel: number;
 }
+
+export type GatheringUpgradeType = 'click' | 'auto' | 'capacity' | 'corruption';
 
 export interface AscensionUpgradeState {
   level: number;
@@ -96,6 +102,7 @@ export interface ProgressState {
   blacksmithCutscenePending: boolean;
   awaitingNextFloor: boolean;
   unlockedAlchemist: boolean;
+  alchemistCutsceneSeen: boolean;
   unlockedRitual: boolean;
   pickedStarterKnife: boolean;
   pickedStarterArmor: boolean;
@@ -168,6 +175,12 @@ export interface DamageNumber {
   amount: number;
   offsetX: number;
   isClick: boolean;
+}
+
+export interface CombatLogEntry {
+  id: number;
+  text: string;
+  tone: 'player' | 'enemy' | 'event';
 }
 
 export interface CombatSnapshot {

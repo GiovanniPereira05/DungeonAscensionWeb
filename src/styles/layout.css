@@ -618,11 +618,15 @@
 }
 
 .enemy-header {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
-  width: min(360px, 85%);
+  gap: 0.15rem;
+  width: clamp(180px, 25vw, 300px);
 }
 
 .enemy-name {
@@ -730,7 +734,8 @@
 }
 
 .enemy-lunge {
-  animation: enemyAttackLunge 220ms steps(3);
+  transform-origin: center bottom;
+  animation: enemyAttackLunge 320ms steps(5, end);
 }
 
 .damage-float {
@@ -799,10 +804,30 @@
 }
 
 @keyframes enemyAttackLunge {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.09); }
-  100% { transform: scale(1); }
+  0% { transform: translateY(0) scale(1); }
+  20% { transform: translateY(-5px) scale(0.96); }
+  55% { transform: translateY(8px) scale(1.14); }
+  80% { transform: translateY(3px) scale(1.04); }
+  100% { transform: translateY(0) scale(1); }
 }
+
+.combat-log {
+  width: 100%;
+  height: clamp(90px, 18vh, 180px);
+  min-height: 70px;
+  display: flex;
+  flex-direction: column;
+  background: var(--abyss);
+  border: 1px solid var(--iron);
+  padding: 0.35rem;
+}
+.combat-log__entries { min-height: 0; overflow-y: auto; }
+.combat-log__entry, .combat-log__empty { font-family: var(--font-mono); font-size: 0.9rem; line-height: 1.05; }
+.combat-log__entry { padding: 0.2rem 0; border-bottom: 1px solid var(--stone-edge); }
+.combat-log__entry--player { color: var(--bone); }
+.combat-log__entry--enemy { color: #e08780; }
+.combat-log__entry--event { color: var(--ochre); }
+.combat-log__empty { color: var(--bone-dim); }
 
 .enemy-reward-line {
   display: flex;
@@ -935,6 +960,28 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.gathering-sidebar { overflow-y: auto; }
+.gather-upgrades { display: flex; flex-direction: column; gap: 0.65rem; }
+.gather-upgrades__row { display: flex; flex-direction: column; gap: 0.3rem; }
+.gather-upgrades__row strong { color: var(--bone); font-size: 1rem; }
+.gather-upgrades__row span { color: var(--bone-dim); font-size: 0.9rem; }
+
+.hud-hp-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #ff685b;
+  animation: hpHitFlash 260ms ease-out forwards;
+  opacity: 0;
+}
+@keyframes hpHitFlash {
+  from { opacity: 0.65; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-hp-flash { animation: none; }
 }
 
 /* ===========================
@@ -1194,6 +1241,112 @@
 }
 
 .floor-screen__row:hover { border-color: var(--blood-hi); background: var(--blood-dark); }
+
+.potion-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+}
+
+.potion-slots > span { color: var(--bone-dim); font-size: 0.85rem; }
+.base-alchemist-npc {
+  position: absolute;
+  left: 51.5%;
+  top: 33%;
+  width: 25%;
+  height: 46%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 5;
+}
+
+.base-alchemist-npc .alchemist-sprite {
+  width: 100%;
+  height: 100%;
+  background-size: contain;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  filter: brightness(0.75);
+}
+.base-alchemist-npc .base-hitbox__label { position: absolute; bottom: 0; }
+
+.ambient-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  z-index: 0;
+}
+.ambient-backdrop__art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 177.778cqh);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+}
+.ambient-backdrop__image {
+  width: 100%;
+  height: 100%;
+  filter: contrast(1.12) brightness(0.84) saturate(0.82);
+}
+
+.animated-scene-image {
+  display: block;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.animated-scene-image img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.base-alchemist-npc .alchemist-sprite { background-size: contain; background-position: center bottom; }
+.base-alchemist-npc .alchemist-sprite img { object-fit: contain; object-position: center bottom; }
+.alchemy-screen { min-height: 0; overflow-y: auto; padding: 1.25rem; background: var(--stone-deep); }
+.alchemy-screen h2 { font-family: var(--font-display); }
+
+.alchemist-cinematic {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--void);
+  color: var(--bone);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 1rem;
+}
+.alchemist-cinematic__scene {
+  position: relative;
+  display: block;
+  width: min(850px, 85vw, 105vh);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 2px solid var(--iron);
+}
+.alchemist-cinematic__scene > img:first-child { width: 100%; height: 100%; display: block; }
+.alchemist-cinematic__scene .alchemist-cinematic__npc {
+  position: absolute;
+  left: 51.5%;
+  top: 33%;
+  width: 25%;
+  height: 46%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: brightness(0.75);
+}
+.alchemist-cinematic__text { max-width: 700px; font-family: var(--font-mono); font-size: clamp(1.2rem, 2.4vw, 1.8rem); text-align: center; }
+.alchemist-cinematic__hint { color: var(--bone-dim); font-family: var(--font-pixel); font-size: 0.65rem; text-transform: uppercase; }
+.alchemy-recipe { padding: 0.8rem; margin: 0.75rem 0; }
+.alchemy-recipe p { color: var(--bone-dim); margin: 0.4rem 0; }
+.alchemy-recipe__actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 
 /* ===========================
    INVENTÁRIO / GRIMÓRIO

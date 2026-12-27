@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { ASSETS } from '../data/assets';
 import { gameStore } from '../state/gameStore';
 import { useGameStore } from '../state/useGameStore';
 import type { ScreenId } from '../types/game';
@@ -48,7 +47,7 @@ export const MapOverlay: React.FC = () => {
     {
       id: 'dungeon',
       name: 'Dungeon',
-      sub: `Andar ${state.progress.currentFloor}`,
+      sub: '',
       x: '78%',
       y: '50%',
     },
@@ -65,11 +64,7 @@ export const MapOverlay: React.FC = () => {
       }}
     >
       <div className="parchment-map-frame">
-        <img
-          src={ASSETS.hud.mapParchment}
-          alt="Mapa em pergaminho"
-          className="parchment-map-bg pixel-art"
-        />
+        <div className="parchment-map-grain" aria-hidden="true" />
 
         <div className="parchment-map-content">
           <header className="parchment-map__header">
@@ -93,14 +88,14 @@ export const MapOverlay: React.FC = () => {
               <path
                 d="M 22 50 L 50 50"
                 fill="none"
-                stroke="#3a2312"
+                stroke="#80786a"
                 strokeWidth="0.9"
                 strokeDasharray="2.4 1.8"
               />
               <path
                 d="M 50 50 L 78 50"
                 fill="none"
-                stroke="#5e1318"
+                stroke="#851820"
                 strokeWidth="1"
                 strokeDasharray="2.6 1.8"
               />
@@ -114,15 +109,15 @@ export const MapOverlay: React.FC = () => {
                   type="button"
                   className={`map-node ${isCurrent ? 'map-node--current' : ''}`}
                   style={{ left: node.x, top: node.y }}
-                  onClick={() => gameStore.navigate(node.id)}
+                  onClick={() => gameStore.navigate(node.id === 'dungeon' ? 'floorSelect' : node.id)}
                 >
                   <div className="map-node__name">
                     <span>{node.name}</span>
                     {node.notify && <span className="notif-dot" />}
                   </div>
-                  <span className="map-node__state">
-                    {isCurrent ? 'Aqui' : node.sub}
-                  </span>
+                  {(isCurrent || node.sub) && (
+                    <span className="map-node__state">{isCurrent ? 'Aqui' : node.sub}</span>
+                  )}
                 </button>
               );
             })}

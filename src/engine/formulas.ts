@@ -13,15 +13,23 @@ export const MAX_OFFLINE_SEC = 8 * 60 * 60;
 /** Cada andar possui 10 inimigos comuns seguidos por 1 chefe. */
 export const COMMON_ENEMIES_PER_FLOOR = 10;
 
+export function getCommonEnemiesPerFloor(floor: number): number {
+  return floor === 1 ? 9 : COMMON_ENEMIES_PER_FLOOR;
+}
+
 /** Todos os mapas possuem 10 andares (10 chefes por mapa). */
 export const FLOORS_PER_MAP = 10;
 
 /** Andar cujo chefe desbloqueia o Ferreiro no primeiro mapa. */
-export const BLACKSMITH_UNLOCK_FLOOR = 2;
+export const BLACKSMITH_UNLOCK_FLOOR = 1;
 
 /** Intervalos base de ataque em segundos. */
 export const BASE_PLAYER_ATTACK_INTERVAL_SEC = 1.1;
-export const BASE_ENEMY_ATTACK_INTERVAL_SEC = 1.75;
+export const BASE_ENEMY_ATTACK_INTERVAL_SEC = 1.4;
+
+export function getEnemyAttackInterval(floor: number): number {
+  return floor === 2 ? 0.85 : BASE_ENEMY_ATTACK_INTERVAL_SEC;
+}
 
 export function calcBonusFromEquipment(
   equipped: Record<EquipmentSlot, EquipmentSlotState>,
@@ -30,6 +38,7 @@ export function calcBonusFromEquipment(
   let bonusAtkEquip = 0;
   let bonusDefEquip = 0;
   let atkSpeedPct = 0;
+  let critChancePct = 0;
 
   for (const slot of EQUIPMENT_ORDER) {
     const stats = getEquipmentStatsForLevel(slot, equipped[slot]?.level ?? 0);
@@ -37,9 +46,10 @@ export function calcBonusFromEquipment(
     bonusAtkEquip += stats.atk ?? 0;
     bonusDefEquip += stats.def ?? 0;
     atkSpeedPct += stats.atkSpeedPct ?? 0;
+    critChancePct += stats.critChancePct ?? 0;
   }
 
-  return { bonusHpEquip, bonusAtkEquip, bonusDefEquip, atkSpeedPct };
+  return { bonusHpEquip, bonusAtkEquip, bonusDefEquip, atkSpeedPct, critChancePct };
 }
 
 export function calcPlayerAttackInterval(atkSpeedPct: number): number {
@@ -54,9 +64,8 @@ export function calcPlayerAttackInterval(atkSpeedPct: number): number {
 export function calcMaxHp(
   level: number,
   bonusHpEquip = 0,
-  hasStarterArmor = true,
 ): number {
-  const base = hasStarterArmor ? 82 : 65;
+  const base = 82;
   return base + (level - 1) * 20 + bonusHpEquip;
 }
 
@@ -67,18 +76,16 @@ export function calcMaxHp(
 export function calcAtk(
   level: number,
   bonusAtkEquip = 0,
-  hasStarterKnife = true,
 ): number {
-  const base = hasStarterKnife ? 6 : 2;
+  const base = 6;
   return base + (level - 1) * 3 + bonusAtkEquip;
 }
 
 export function calcDef(
   level: number,
   bonusDefEquip = 0,
-  hasStarterArmor = true,
 ): number {
-  const base = hasStarterArmor ? 2 : 0;
+  const base = 0;
   return base + (level - 1) * 1 + bonusDefEquip;
 }
 
@@ -93,11 +100,19 @@ export function calcXpToNext(level: number): number {
 }
 
 export function calcEnemyMaxHp(floor: number): number {
-  return Math.floor(35 * Math.pow(1.18, Math.max(0, floor - 1)));
+  if (floor === 1) return 38;
+  const floorPressure = floor >= 2 ? 1.35 : 1;
+  return Math.floor(140 * Math.pow(1.26, Math.max(0, floor - 1)) * floorPressure);
 }
 
 export function calcEnemyAtk(floor: number): number {
-  return Math.floor(4 * Math.pow(1.14, Math.max(0, floor - 1)));
+  if (floor === 1) return 2;
+  const floorPressure = floor >= 2 ? 1.6 : 1;
+  return Math.floor(6 * Math.pow(1.19, Math.max(0, floor - 1)) * floorPressure);
+}
+
+export function calcEnemyXpReward(floor: number): number {
+  return 2 + Math.max(0, floor - 1);
 }
 
 export function calcBloodReward(floor: number): number {
@@ -144,15 +159,14 @@ export function calcOfflineElapsedSec(
 }
 
 export function derivePlayerStats(state: GameState): DerivedPlayerStats {
-  const { bonusHpEquip, bonusAtkEquip, bonusDefEquip, atkSpeedPct } =
+  const { bonusHpEquip, bonusAtkEquip, bonusDefEquip, atkSpeedPct, critChancePct } =
     calcBonusFromEquipment(state.player.equipped);
   const { level } = state.player;
-  const hasKnife = state.player.equipped.weapon.level > 0;
-  const hasArmor = state.player.equipped.chest.level > 0;
   return {
-    maxHp: calcMaxHp(level, bonusHpEquip, hasArmor),
-    atk: calcAtk(level, bonusAtkEquip, hasKnife),
-    def: calcDef(level, bonusDefEquip, hasArmor),
+    maxHp: calcMaxHp(level, bonusHpEquip),
+    atk: calcAtk(level, bonusAtkEquip),
+    def: calcDef(level, bonusDefEquip),
+    critChancePct,
     atkIntervalSec: calcPlayerAttackInterval(atkSpeedPct),
     atkSpeedPct,
     xpToNext: calcXpToNext(level),

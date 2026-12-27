@@ -1,12 +1,13 @@
 import React, { useEffect } from 'react';
 import { IntroSequence } from './components/IntroSequence';
+import { BlacksmithCutscene } from './components/BlacksmithCutscene';
 import { InventoryOverlay, InventoryView } from './components/InventoryOverlay';
 import { MapOverlay } from './components/MapOverlay';
 import { RightSidebar } from './components/RightSidebar';
-import { ToastContainer } from './components/ToastContainer';
 import { BaseScreen } from './screens/BaseScreen';
 import { BlacksmithScreen } from './screens/BlacksmithScreen';
 import { DungeonScreen } from './screens/DungeonScreen';
+import { FloorSelectScreen } from './screens/FloorSelectScreen';
 import { GatheringScreen } from './screens/GatheringScreen';
 import { SacrificeScreen } from './screens/SacrificeScreen';
 import { gameStore } from './state/gameStore';
@@ -30,6 +31,8 @@ export const App: React.FC = () => {
         return <GatheringScreen />;
       case 'dungeon':
         return <DungeonScreen />;
+      case 'floorSelect':
+        return <FloorSelectScreen />;
       case 'blacksmith':
         return <BlacksmithScreen />;
       case 'sacrifice':
@@ -50,6 +53,10 @@ export const App: React.FC = () => {
     );
   }
 
+  if (state.progress.blacksmithCutscenePending) {
+    return <BlacksmithCutscene />;
+  }
+
   const isMapOpen = overlay === 'map';
 
   return (
@@ -61,7 +68,6 @@ export const App: React.FC = () => {
 
       <MapOverlay />
       <InventoryOverlay />
-      <ToastContainer />
 
       <div className="crt-vignette" aria-hidden="true" />
     </div>

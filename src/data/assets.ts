@@ -7,6 +7,11 @@ export const ASSETS = {
     fossoDosCarcereiros: '/assets/bg-fosso-carcereiros.jpeg',
     materiais: '/assets/bg-materiais.jpeg',
   },
+  gatheringScenes: {
+    wood: '/assets/bg-gathering-wood.png',
+    stone: '/assets/bg-gathering-stone.png',
+    herb: '/assets/bg-gathering-herb.png',
+  },
   hud: {
     sidebarRight: '/assets/hud-sidebar-right.jpeg',
     mapParchment: '/assets/map-parchment.jpeg',

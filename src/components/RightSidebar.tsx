@@ -93,6 +93,7 @@ export const RightSidebar: React.FC = () => {
                     {itemStats.def ? <span>+{itemStats.def} DEF</span> : null}
                     {itemStats.hp ? <span>+{itemStats.hp} HP</span> : null}
                     {itemStats.atkSpeedPct ? <span>+{itemStats.atkSpeedPct}% VEL</span> : null}
+                  {itemStats.critChancePct ? <span>+{itemStats.critChancePct}% CRÍT</span> : null}
                     {level === 0 && (
                       <span style={{ color: 'var(--bone-dim)' }}>Sem bônus ainda</span>
                     )}

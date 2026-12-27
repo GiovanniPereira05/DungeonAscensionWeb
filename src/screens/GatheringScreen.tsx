@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   BloodDropIcon,
-  GatheringNodeSprite,
   ResourcePixelIcon,
 } from '../components/PixelIcons';
 import { ASSETS, RESOURCE_LABELS } from '../data/assets';
@@ -13,13 +12,18 @@ import type { ResourceType } from '../types/game';
 interface FloatingDrop {
   id: number;
   text: string;
+  material: ResourceType;
 }
 
 const MATERIALS: ResourceType[] = ['wood', 'stone', 'herb'];
+const SCENE_NODES: Record<ResourceType, { left: string; top: string; width: string; height: string }> = {
+  wood: { left: '40%', top: '43%', width: '19%', height: '34%' },
+  stone: { left: '41%', top: '60%', width: '19%', height: '20%' },
+  herb: { left: '44%', top: '59%', width: '15%', height: '23%' },
+};
 
 export const GatheringScreen: React.FC = () => {
   const { state } = useGameStore();
-  const [hitKey, setHitKey] = useState(0);
   const [drops, setDrops] = useState<FloatingDrop[]>([]);
 
   const active = state.gathering.activeMaterial;
@@ -31,12 +35,11 @@ export const GatheringScreen: React.FC = () => {
   const cost = calcGatheringUpgradeCost(meta.baseCost, upg.level);
   const canAfford = state.player.blood >= cost;
 
-  const handleGather = () => {
-    const gained = gameStore.gatherActiveMaterial();
+  const handleGather = (material: ResourceType) => {
+    const gained = gameStore.gatherActiveMaterial(material);
     if (gained <= 0) return;
     const id = Date.now() + Math.random();
-    setHitKey((k) => k + 1);
-    setDrops((prev) => [...prev.slice(-6), { id, text: `+${gained}` }]);
+    setDrops((prev) => [...prev.slice(-6), { id, text: `+${gained}`, material }]);
     window.setTimeout(() => {
       setDrops((prev) => prev.filter((d) => d.id !== id));
     }, 720);
@@ -116,50 +119,26 @@ export const GatheringScreen: React.FC = () => {
         </div>
       </aside>
 
-      {/* Centro: Background de Materiais + Nó pixel-art corrompido */}
-      <main className="center-arena" style={{ padding: 0 }}>
-        <img
-          src={ASSETS.backgrounds.materiais}
-          alt="Câmara de Materiais"
-          className="scene-bg scene-bg--dungeon pixel-art"
-        />
-        <div className="scene-darkness" />
-        <div className="torch-aura torch-aura--left" />
-        <div className="torch-aura torch-aura--right" />
-
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 4,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
-        >
+      <main className="center-arena gather-scene" style={{ padding: 0 }}>
+        <div className="gather-scene__art">
+          <img src={ASSETS.gatheringScenes[active]} alt={`Câmara de ${meta.name}`} className="gather-scene__image pixel-art" />
+            <button
+              type="button"
+              className="gather-scene__node"
+              style={SCENE_NODES[active]}
+              aria-label={`Coletar ${meta.name}`}
+              title={`Coletar ${meta.name}`}
+              onClick={() => handleGather(active)}
+            />
+          {drops.filter((drop) => drop.material === active).map((drop) => (
+            <span key={drop.id} className="gather-drop-float" style={{ left: SCENE_NODES[drop.material].left, top: SCENE_NODES[drop.material].top }}>
+              {drop.text}
+            </span>
+          ))}
+        </div>
+        <div className="gather-scene__caption">
           <h2 className="gather-title">{meta.name}</h2>
           <p className="gather-sub">{meta.corruptedDesc}</p>
-
-          <div style={{ position: 'relative' }}>
-            <button
-              key={hitKey}
-              type="button"
-              onClick={handleGather}
-              aria-label={`Coletar ${meta.name}`}
-              className={`gather-node-btn ${hitKey > 0 ? 'gather-node-hit' : ''}`}
-              style={isFull ? { opacity: 0.65 } : undefined}
-            >
-              <GatheringNodeSprite resource={active} size={236} />
-            </button>
-
-            {drops.map((drop) => (
-              <span key={drop.id} className="gather-drop-float">
-                {drop.text}
-              </span>
-            ))}
-          </div>
-
           <div className="gather-stock-line" style={{ color: isFull ? '#e06c6c' : undefined }}>
             {currentQty}/{cap} · {isFull ? 'CHEIO' : `${upg.autoRate}/s`}
           </div>

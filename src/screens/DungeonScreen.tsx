@@ -1,18 +1,16 @@
 import React from 'react';
 import { BloodDropIcon } from '../components/PixelIcons';
 import { ASSETS } from '../data/assets';
-import { COMMON_ENEMIES_PER_FLOOR } from '../engine/formulas';
+import { getCommonEnemiesPerFloor } from '../engine/formulas';
 import { gameStore } from '../state/gameStore';
 import { useGameStore } from '../state/useGameStore';
-
-const FLOOR_STEPS = Array.from({ length: COMMON_ENEMIES_PER_FLOOR }, (_, i) =>
-  COMMON_ENEMIES_PER_FLOOR - 1 - i,
-);
 
 export const DungeonScreen: React.FC = () => {
   const { state, isDungeonPaused, combat } = useGameStore();
   const floor = state.progress.currentFloor;
   const kills = state.progress.killsInFloor;
+  const enemiesPerFloor = getCommonEnemiesPerFloor(floor);
+  const floorSteps = Array.from({ length: enemiesPerFloor }, (_, i) => enemiesPerFloor - 1 - i);
   const isBossWave = Boolean(combat?.isBoss);
   const enemyHpPct =
     combat && combat.enemyMaxHp > 0
@@ -37,7 +35,7 @@ export const DungeonScreen: React.FC = () => {
         <div
           className="floor-tower"
           aria-label={`Progresso do andar ${floor}: ${
-            isBossWave ? 'chefe' : `${kills} de ${COMMON_ENEMIES_PER_FLOOR}`
+            isBossWave ? 'chefe' : `${kills} de ${enemiesPerFloor}`
           }`}
         >
           {/* Retângulo maior no topo = Boss */}
@@ -49,7 +47,7 @@ export const DungeonScreen: React.FC = () => {
           />
 
           {/* 10 retângulos verticais (subindo de baixo para o topo até o Boss) */}
-          {FLOOR_STEPS.map((stepIdx) => {
+          {floorSteps.map((stepIdx) => {
             const cleared = kills > stepIdx;
             const current = !isBossWave && kills === stepIdx;
             return (
@@ -106,6 +104,11 @@ export const DungeonScreen: React.FC = () => {
             {isDungeonPaused && <div className="paused-banner">PAUSADO</div>}
 
             <div className="enemy-header">
+                <div className={`enemy-name ${isBossWave ? 'enemy-name--boss' : ''}`}>
+                  {isBossWave && <span className="enemy-name__boss-label">Chefe</span>}
+                  <strong>{combat.enemyName}</strong>
+                  <span className="enemy-name__title">{combat.enemyTitle}</span>
+                </div>
               <div className={`enemy-hp-bar ${isBossWave ? 'enemy-hp-bar--boss' : ''}`}>
                 <div className="enemy-hp-fill" style={{ width: `${enemyHpPct}%` }} />
               </div>
@@ -138,14 +141,19 @@ export const DungeonScreen: React.FC = () => {
               {combat.damageNumbers.map((dmg) => (
                 <span
                   key={dmg.id}
-                  className={`damage-float ${dmg.isClick ? 'damage-float--click' : ''}`}
+                  className={`damage-float ${dmg.isClick ? 'damage-float--click' : ''} ${dmg.isCritical ? 'damage-float--critical' : ''}`}
                   style={{ marginLeft: `${dmg.offsetX}px` }}
                 >
-                  -{dmg.amount}
+                  {dmg.isCritical ? 'CRÍT! ' : ''}-{dmg.amount}
                 </span>
               ))}
             </div>
           </div>
+        )}
+        {state.progress.awaitingNextFloor && (
+          <button type="button" className="crypt-btn" onClick={() => gameStore.advanceToNextFloor()}>
+            Subir ao próximo andar
+          </button>
         )}
       </main>
     </div>

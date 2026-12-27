@@ -88,13 +88,13 @@ export function getEquipmentStatsForLevel(
     case 'weapon':
       return { atk: lv * 3 };
     case 'helm':
-      return { def: Math.floor(lv * 1.2) || 1, hp: lv * 8 };
+      return { critChancePct: Math.min(50, lv) };
     case 'chest':
-      return { hp: lv * 18, def: Math.floor(lv * 1.5) || 1 };
+      return { def: lv * 2 };
     case 'legs':
-      return { hp: lv * 12, def: lv };
+      return { hp: lv * 15 };
     case 'boots':
-      return { def: Math.max(1, Math.floor(lv * 0.8)), atkSpeedPct: lv * 3 };
+      return { atkSpeedPct: lv * 3 };
   }
 }
 

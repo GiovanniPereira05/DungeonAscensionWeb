@@ -6,6 +6,7 @@ export type ScreenId =
   | 'base'
   | 'gathering'
   | 'dungeon'
+  | 'floorSelect'
   | 'blacksmith'
   | 'alchemist'
   | 'sacrifice'
@@ -20,6 +21,7 @@ export interface EquipmentStats {
   def?: number;
   hp?: number;
   atkSpeedPct?: number;
+  critChancePct?: number;
 }
 
 export interface EquipmentSlotState {
@@ -91,6 +93,8 @@ export interface ProgressState {
   unlockedMaps: string[];
   defeatedBosses: string[];
   unlockedBlacksmith: boolean;
+  blacksmithCutscenePending: boolean;
+  awaitingNextFloor: boolean;
   unlockedAlchemist: boolean;
   unlockedRitual: boolean;
   pickedStarterKnife: boolean;
@@ -138,6 +142,7 @@ export interface EnemyDefinition {
 }
 
 export interface DerivedPlayerStats {
+  critChancePct: number;
   maxHp: number;
   atk: number;
   def: number;
@@ -158,6 +163,7 @@ export interface ToastNotification {
 }
 
 export interface DamageNumber {
+  isCritical?: boolean;
   id: number;
   amount: number;
   offsetX: number;

@@ -24,6 +24,7 @@ function formatStatsLine(stats: EquipmentStats): string {
   if (stats.def) parts.push(`+${stats.def} DEF`);
   if (stats.hp) parts.push(`+${stats.hp} HP`);
   if (stats.atkSpeedPct) parts.push(`+${stats.atkSpeedPct}% VEL`);
+  if (stats.critChancePct) parts.push(`+${stats.critChancePct}% CRÍT`);
   return parts.length > 0 ? parts.join(' · ') : 'Sem bônus';
 }
 

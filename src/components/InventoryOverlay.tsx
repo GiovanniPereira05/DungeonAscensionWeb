@@ -83,6 +83,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ asModal = false })
         <span>ATK {stats.atk}</span>
         <span>DEF {stats.def}</span>
         <span>VEL +{stats.atkSpeedPct}%</span>
+        <span>CRÍT {stats.critChancePct}%</span>
         <span>NV {state.player.level}</span>
         <span>ASC {state.player.ascensionCurrency}</span>
       </div>
@@ -133,6 +134,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ asModal = false })
                   itemStats.def ? `+${itemStats.def} DEF` : '',
                   itemStats.hp ? `+${itemStats.hp} HP` : '',
                   itemStats.atkSpeedPct ? `+${itemStats.atkSpeedPct}% VEL` : '',
+                  itemStats.critChancePct ? `+${itemStats.critChancePct}% CRÍT` : '',
                 ]
                   .filter(Boolean)
                   .join(' · ') || '—'}

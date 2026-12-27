@@ -60,6 +60,8 @@ export function createInitialState(): GameState {
       unlockedMaps: ['fosso_dos_carcereiros'],
       defeatedBosses: [],
       unlockedBlacksmith: false,
+      blacksmithCutscenePending: false,
+      awaitingNextFloor: false,
       unlockedAlchemist: false,
       unlockedRitual: false,
       pickedStarterKnife: false,

@@ -138,6 +138,7 @@ export const FOSSO_ENEMIES: EnemyDefinition[] = [
 ];
 
 export function getEnemyForFloor(floor: number): EnemyDefinition {
+  if (floor === 1) return FOSSO_ENEMIES[0];
   if (floor % 10 === 0) {
     return FOSSO_ENEMIES.find((e) => e.isGatekeeper) ?? FOSSO_ENEMIES[FOSSO_ENEMIES.length - 1];
   }
@@ -149,3 +150,18 @@ export function getEnemyForFloor(floor: number): EnemyDefinition {
   }
   return eligible[(floor - 1) % eligible.length];
 }
+
+export const FIRST_FLOOR_BOSS: EnemyDefinition = {
+  ...FOSSO_ENEMIES[2],
+  id: 'carcereiro-das-correntes',
+  name: 'Carcereiro das Correntes',
+  title: 'Vigia da Forja',
+  isBoss: true,
+  minFloor: 1,
+  maxFloor: 1,
+  hpMultiplier: 2.5,
+  atkMultiplier: 1.4,
+  bloodMultiplier: 2,
+  xpMultiplier: 2,
+  intentLabel: 'Golpe de Correntes',
+};

@@ -1,12 +1,12 @@
 import { EQUIPMENT_SLOT_LABELS, RESOURCE_LABELS } from '../data/assets';
-import { getEnemyForFloor } from '../data/enemies';
+import { FIRST_FLOOR_BOSS, getEnemyForFloor } from '../data/enemies';
 import {
   EQUIPMENT_ORDER,
   getEquipmentDisplayName,
   getEquipmentUpgradeCost,
 } from '../data/equipment';
 import {
-  BASE_ENEMY_ATTACK_INTERVAL_SEC,
+  getEnemyAttackInterval,
   BLACKSMITH_UNLOCK_FLOOR,
   calcAtk,
   calcBloodReward,
@@ -16,14 +16,15 @@ import {
   calcDef,
   calcEnemyAtk,
   calcEnemyMaxHp,
+  calcEnemyXpReward,
   calcGatheringUpgradeCost,
   calcMaxHp,
   calcOfflineElapsedSec,
   calcPlayerAttackInterval,
   calcXpToNext,
   canAffordCost,
-  COMMON_ENEMIES_PER_FLOOR,
   FLOORS_PER_MAP,
+  getCommonEnemiesPerFloor,
 } from '../engine/formulas';
 import { TickEngine } from '../engine/tickEngine';
 import type {
@@ -62,8 +63,6 @@ export interface StoreSnapshot {
 type Listener = () => void;
 
 const AUTO_SAVE_INTERVAL_SEC = 10;
-const TOAST_DURATION_MS = 3200;
-const MAX_TOASTS = 4;
 const DAMAGE_NUM_DURATION_MS = 650;
 
 function readSlotLevel(val: unknown): EquipmentSlotState {
@@ -203,6 +202,8 @@ function normalizeSave(raw: unknown): GameState | null {
         ? (rawProgress.defeatedBosses as string[])
         : [],
       unlockedBlacksmith: Boolean(rawProgress.unlockedBlacksmith),
+      blacksmithCutscenePending: Boolean(rawProgress.blacksmithCutscenePending),
+      awaitingNextFloor: Boolean(rawProgress.awaitingNextFloor),
       unlockedAlchemist: Boolean(rawProgress.unlockedAlchemist),
       unlockedRitual,
       pickedStarterKnife,
@@ -230,7 +231,6 @@ class GameStore {
   private isDungeonPaused = false;
   private combat: CombatSnapshot | null = null;
   private toasts: ToastNotification[] = [];
-  private nextToastId = 1;
   private nextDmgId = 1;
   private listeners = new Set<Listener>();
   private snapshot: StoreSnapshot;
@@ -245,7 +245,7 @@ class GameStore {
   constructor() {
     this.state = this.loadFromStorage();
     this.recomputeMaxHp();
-    if (this.state.progress.currentScreen === 'dungeon') {
+    if (this.state.progress.currentScreen === 'dungeon' && !this.state.progress.awaitingNextFloor) {
       this.spawnCurrentEnemy();
     }
     this.snapshot = this.buildSnapshot();
@@ -313,20 +313,13 @@ class GameStore {
     this.listeners.forEach((l) => l());
   }
 
-  public notify(message: string, tone: ToastTone = 'info'): void {
-    const id = this.nextToastId++;
-    this.toasts = [{ id, message, tone }, ...this.toasts].slice(0, MAX_TOASTS);
+  public notify(_message: string, _tone: ToastTone = 'info'): void {
     this.emit();
-    window.setTimeout(() => {
-      this.toasts = this.toasts.filter((t) => t.id !== id);
-      this.emit();
-    }, TOAST_DURATION_MS);
   }
 
   private recomputeMaxHp(): void {
     const { bonusHpEquip } = calcBonusFromEquipment(this.state.player.equipped);
-    const hasArmor = this.state.player.equipped.chest.level > 0;
-    const maxHp = calcMaxHp(this.state.player.level, bonusHpEquip, hasArmor);
+    const maxHp = calcMaxHp(this.state.player.level, bonusHpEquip);
     this.state = {
       ...this.state,
       player: {
@@ -339,12 +332,16 @@ class GameStore {
 
   private spawnCurrentEnemy(): void {
     const floor = this.state.progress.currentFloor;
-    const isBoss = this.state.progress.killsInFloor >= COMMON_ENEMIES_PER_FLOOR;
-    const def = getEnemyForFloor(isBoss ? 10 : floor);
-    const enemyMaxHp = Math.floor(calcEnemyMaxHp(floor) * def.hpMultiplier * (isBoss ? 1.55 : 1));
-    const enemyAtk = Math.floor(calcEnemyAtk(floor) * def.atkMultiplier * (isBoss ? 1.2 : 1));
+    const isBoss = this.state.progress.killsInFloor >= getCommonEnemiesPerFloor(floor);
+    const def = isBoss && floor === 1
+      ? FIRST_FLOOR_BOSS
+      : getEnemyForFloor(isBoss ? 10 : floor);
+    const bossHpMultiplier = floor === 1 ? 1.25 : 2.2;
+    const bossAtkMultiplier = floor === 1 ? 1 : 1.5;
+    const enemyMaxHp = Math.floor(calcEnemyMaxHp(floor) * def.hpMultiplier * (isBoss ? bossHpMultiplier : 1));
+    const enemyAtk = Math.floor(calcEnemyAtk(floor) * def.atkMultiplier * (isBoss ? bossAtkMultiplier : 1));
     const bloodReward = Math.floor(calcBloodReward(floor) * def.bloodMultiplier * (isBoss ? 2 : 1));
-    const xpReward = Math.floor((12 + (floor - 1) * 4) * def.xpMultiplier * (isBoss ? 2 : 1));
+    const xpReward = Math.floor(calcEnemyXpReward(floor) * def.xpMultiplier * (isBoss ? 2 : 1));
 
     this.combat = {
       enemyId: def.id,
@@ -366,7 +363,7 @@ class GameStore {
     };
   }
 
-  private pushDamageNumber(amount: number, isClick: boolean): void {
+  private pushDamageNumber(amount: number, isClick: boolean, isCritical: boolean): void {
     if (!this.combat) return;
     const id = this.nextDmgId++;
     const offsetX = Math.floor(Math.random() * 56) - 28;
@@ -375,7 +372,7 @@ class GameStore {
       hitSeq: this.combat.hitSeq + 1,
       damageNumbers: [
         ...this.combat.damageNumbers.slice(-8),
-        { id, amount, offsetX, isClick },
+        { id, amount, offsetX, isClick, isCritical },
       ],
     };
     window.setTimeout(() => {
@@ -389,11 +386,13 @@ class GameStore {
   }
 
   private applyDamageToEnemy(rawDamage: number, isClick: boolean): void {
-    if (!this.combat || this.state.progress.currentScreen !== 'dungeon' || this.isDungeonPaused) {
+    if (!this.combat || this.state.progress.currentScreen !== 'dungeon' || this.isDungeonPaused || this.state.progress.blacksmithCutscenePending) {
       return;
     }
-    const dmg = Math.max(1, Math.round(rawDamage));
-    this.pushDamageNumber(dmg, isClick);
+    const { critChancePct } = calcBonusFromEquipment(this.state.player.equipped);
+    const isCritical = Math.random() * 100 < critChancePct;
+    const dmg = Math.max(1, Math.round(rawDamage * (isCritical ? 1.5 : 1)));
+    this.pushDamageNumber(dmg, isClick, isCritical);
 
     const remaining = this.combat.enemyHp - dmg;
     if (remaining > 0) {
@@ -410,8 +409,7 @@ class GameStore {
       return;
     }
     const { bonusAtkEquip } = calcBonusFromEquipment(this.state.player.equipped);
-    const hasKnife = this.state.player.equipped.weapon.level > 0;
-    const atk = calcAtk(this.state.player.level, bonusAtkEquip, hasKnife);
+    const atk = calcAtk(this.state.player.level, bonusAtkEquip);
     this.applyDamageToEnemy(atk, true);
   }
 
@@ -430,8 +428,7 @@ class GameStore {
     }
 
     const { bonusHpEquip } = calcBonusFromEquipment(this.state.player.equipped);
-    const hasArmor = this.state.player.equipped.chest.level > 0;
-    const nextMaxHp = calcMaxHp(nextLevel, bonusHpEquip, hasArmor);
+    const nextMaxHp = calcMaxHp(nextLevel, bonusHpEquip);
     const nextHp = leveledUp ? nextMaxHp : this.state.player.hp;
 
     let nextFloor = prevFloor;
@@ -439,6 +436,8 @@ class GameStore {
     let nextKills = this.state.progress.killsInFloor;
     const nextDefeatedBosses = [...this.state.progress.defeatedBosses];
     let unlockedBlacksmith = this.state.progress.unlockedBlacksmith;
+    let blacksmithCutscenePending = this.state.progress.blacksmithCutscenePending;
+    let awaitingNextFloor = false;
     let gainedAsc = 0;
 
     if (defeated.isBoss) {
@@ -447,15 +446,18 @@ class GameStore {
         nextDefeatedBosses.push(bossKey);
         gainedAsc = 1;
       }
-      if (!unlockedBlacksmith && prevFloor >= BLACKSMITH_UNLOCK_FLOOR) {
+      if (!unlockedBlacksmith && this.state.progress.currentMap === 'fosso_dos_carcereiros' && prevFloor === BLACKSMITH_UNLOCK_FLOOR) {
         unlockedBlacksmith = true;
+        blacksmithCutscenePending = true;
       }
+      if (prevFloor < FLOORS_PER_MAP) nextHighestFloor = Math.max(nextHighestFloor, prevFloor + 1);
       if (this.state.progress.autoAdvance && prevFloor < FLOORS_PER_MAP) {
         nextFloor = prevFloor + 1;
         nextKills = 0;
         if (nextFloor > nextHighestFloor) nextHighestFloor = nextFloor;
       } else {
         nextKills = 0;
+        awaitingNextFloor = prevFloor < FLOORS_PER_MAP;
       }
     } else {
       nextKills += 1;
@@ -479,20 +481,70 @@ class GameStore {
         killsInFloor: nextKills,
         defeatedBosses: nextDefeatedBosses,
         unlockedBlacksmith,
+        blacksmithCutscenePending,
+        awaitingNextFloor,
       },
     };
 
-    this.spawnCurrentEnemy();
+    if (awaitingNextFloor) this.combat = null;
+    else this.spawnCurrentEnemy();
 
     if (leveledUp || defeated.isBoss) {
       this.saveToStorage(false);
     }
 
-    if (leveledUp) {
-      this.notify(`Nível ${nextLevel}!`, 'gain');
-    } else {
-      this.emit();
+    this.emit();
+  }
+
+  public completeBlacksmithCutscene(): void {
+    if (!this.state.progress.blacksmithCutscenePending) return;
+    const previousMaxHp = this.state.player.maxHp;
+    const equipped = { ...this.state.player.equipped };
+    for (const slot of EQUIPMENT_ORDER) {
+      if (equipped[slot].level === 0) equipped[slot] = { level: 1 };
     }
+    this.state = {
+      ...this.state,
+      player: { ...this.state.player, equipped },
+      progress: {
+        ...this.state.progress,
+        blacksmithCutscenePending: false,
+        pickedStarterKnife: true,
+        pickedStarterArmor: true,
+      },
+    };
+    this.recomputeMaxHp();
+    this.state = {
+      ...this.state,
+      player: {
+        ...this.state.player,
+        hp: Math.min(this.state.player.maxHp, this.state.player.hp + Math.max(0, this.state.player.maxHp - previousMaxHp)),
+      },
+    };
+    if (this.state.progress.currentScreen === 'dungeon') {
+      this.navigate('base');
+      return;
+    }
+    this.saveToStorage(false);
+    this.emit();
+  }
+
+  public advanceToNextFloor(): void {
+    if (!this.state.progress.awaitingNextFloor || this.state.progress.currentScreen !== 'dungeon') return;
+    const floor = Math.min(FLOORS_PER_MAP, this.state.progress.currentFloor + 1);
+    this.state = {
+      ...this.state,
+      progress: {
+        ...this.state.progress,
+        currentFloor: floor,
+        highestFloor: Math.max(this.state.progress.highestFloor, floor),
+        killsInFloor: 0,
+        awaitingNextFloor: false,
+      },
+    };
+    this.spawnCurrentEnemy();
+    this.saveToStorage(false);
+    this.emit();
   }
 
   /** Coleta a faca simples abandonada na Base (eleva weapon de Nv. 0 → Nv. 1). */
@@ -680,7 +732,7 @@ class GameStore {
       this.overlay = 'none';
       this.isDungeonPaused = false;
       this.resourceFrac = { wood: 0, stone: 0, herb: 0 };
-      if (this.state.progress.currentScreen === 'dungeon') {
+      if (this.state.progress.currentScreen === 'dungeon' && !this.state.progress.awaitingNextFloor) {
         this.spawnCurrentEnemy();
       } else {
         this.combat = null;
@@ -736,6 +788,7 @@ class GameStore {
 
     if (
       this.state.progress.currentScreen === 'dungeon' &&
+      !this.state.progress.blacksmithCutscenePending &&
       !this.isDungeonPaused &&
       this.combat
     ) {
@@ -745,7 +798,7 @@ class GameStore {
       const playerInterval = calcPlayerAttackInterval(atkSpeedPct);
       const playerProg = this.combat.playerAttackProgress + ctx.dtSec / playerInterval;
       const enemyProg =
-        this.combat.enemyAttackProgress + ctx.dtSec / BASE_ENEMY_ATTACK_INTERVAL_SEC;
+        this.combat.enemyAttackProgress + ctx.dtSec / getEnemyAttackInterval(this.state.progress.currentFloor);
 
       this.combat = {
         ...this.combat,
@@ -756,8 +809,7 @@ class GameStore {
 
       if (playerProg >= 1) {
         this.combat = { ...this.combat, playerAttackProgress: 0 };
-        const hasKnife = this.state.player.equipped.weapon.level > 0;
-        const atk = calcAtk(this.state.player.level, bonusAtkEquip, hasKnife);
+          const atk = calcAtk(this.state.player.level, bonusAtkEquip);
         this.applyDamageToEnemy(atk, false);
       }
 
@@ -768,8 +820,7 @@ class GameStore {
         this.combat.enemyAttackProgress >= 1
       ) {
         const { bonusDefEquip } = calcBonusFromEquipment(this.state.player.equipped);
-        const hasArmor = this.state.player.equipped.chest.level > 0;
-        const def = calcDef(this.state.player.level, bonusDefEquip, hasArmor);
+        const def = calcDef(this.state.player.level, bonusDefEquip);
         const dmgTaken = calcDamageTaken(this.combat.enemyAtk, def);
         const nextHp = this.state.player.hp - dmgTaken;
 
@@ -821,6 +872,32 @@ class GameStore {
     this.emit();
   }
 
+  public enterDungeonAtFloor(floor: number): void {
+    const progress = this.state.progress;
+    if (!Number.isInteger(floor) || floor < 1 || floor > Math.min(FLOORS_PER_MAP, progress.highestFloor)) return;
+    if (progress.currentScreen === 'dungeon' && floor === progress.currentFloor) {
+      this.closeOverlay();
+      return;
+    }
+    const sameFloor = floor === progress.currentFloor;
+    this.state = {
+      ...this.state,
+      progress: {
+        ...progress,
+        currentFloor: floor,
+        currentScreen: 'dungeon',
+        killsInFloor: sameFloor ? progress.killsInFloor : 0,
+        awaitingNextFloor: sameFloor && progress.awaitingNextFloor,
+      },
+    };
+    this.isDungeonPaused = false;
+    this.overlay = 'none';
+    if (this.state.progress.awaitingNextFloor) this.combat = null;
+    else this.spawnCurrentEnemy();
+    this.saveToStorage(false);
+    this.emit();
+  }
+
   public navigate(screen: ScreenId): void {
     if (screen === 'blacksmith' && !this.state.progress.unlockedBlacksmith) {
       this.notify('Ferreiro bloqueado.', 'warn');
@@ -842,7 +919,7 @@ class GameStore {
       ...this.state,
       player: {
         ...this.state.player,
-        hp: enteringBase ? this.state.player.maxHp : this.state.player.hp,
+        hp: enteringBase || (leavingDungeon && screen === 'floorSelect') ? this.state.player.maxHp : this.state.player.hp,
         blood: this.state.player.blood + bankedBlood,
         runBlood: leavingDungeon || enteringDungeon ? 0 : this.state.player.runBlood,
       },
@@ -852,7 +929,7 @@ class GameStore {
       },
     };
 
-    if (enteringDungeon) {
+    if (enteringDungeon && !this.state.progress.awaitingNextFloor) {
       this.spawnCurrentEnemy();
     } else {
       this.combat = null;
@@ -896,8 +973,7 @@ class GameStore {
     this.emit();
   }
 
-  public gatherActiveMaterial(): number {
-    const mat = this.state.gathering.activeMaterial;
+  public gatherActiveMaterial(mat: ResourceType = this.state.gathering.activeMaterial): number {
     const cap = this.state.gathering.capacity[mat];
     const current = this.state.resources[mat];
     if (current >= cap) {
@@ -997,6 +1073,7 @@ class GameStore {
         currentScreen: 'base',
         currentFloor: 1,
         killsInFloor: 0,
+        awaitingNextFloor: false,
       },
     };
     this.saveToStorage(false);
